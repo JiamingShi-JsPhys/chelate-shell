@@ -15,5 +15,5 @@
   "dependencies": [],
   "sandbox_required": true,
   "entrypoint": "scripts/run.py",
-  "description": "Domain-extension skill: generates, merges, and audits pure-Python OBJ 3D meshes. Runs in an isolated sandbox process with a 120-second circuit-breaker."
+  "description": "Domain-extension skill: generates, merges, and audits pure-Python OBJ 3D meshes. Runs in an isolated sandbox process with a 600-second circuit-breaker."
 }

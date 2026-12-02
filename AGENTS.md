@@ -21,9 +21,10 @@ per skill directly under `skills/`).
   `UNVERIFIED` on this machine, and the install line that fixes it
 - `python cli.py run <skill> --root <workspace> [args...]` — run one skill
 - `python cli.py approve --root <workspace> --mode a|b|c` — issue the one-time
-  approval for a promotion. It binds the digest of the pending manifest
-  (`.chelate/pending/manifest.json`), so it authorises those exact bytes
-  (needs a terminal, or `CHELATE_UNSAFE_AUTO_APPROVE=1`)
+  approval for a promotion. It rebuilds the manifest from `process/` at that
+  moment, prints every path and digest, and binds that digest, so it
+  authorises those exact bytes (needs a terminal, or
+  `CHELATE_UNSAFE_AUTO_APPROVE=1`)
 - `python cli.py pipeline --root <workspace> --mode a|b|c` — run the pipeline
   (declared inputs are snapshotted before any skill reads them). It produces
   into `process/`, writes the pending manifest and submits it; without a
@@ -102,6 +103,9 @@ manifest `stage` field, not in a folder name.
   refuses the whole publication; re-run and approve again.
 - `UNVERIFIED` does not open the gate to `results/`. Accepting one is a
   person's decision, bound into the token with `--allow-unverified`.
+- A PASS gate with no input or skill digests is `unbound` and does not open
+  the gate either; accepting one is bound into the token with
+  `--allow-unbound`.
 - A `secret-gate` finding is reported by fingerprint; do not print the matched
   string from a report you have read.
 

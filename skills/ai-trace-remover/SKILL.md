@@ -2,8 +2,8 @@
 name: ai-trace-remover
 version: 1.4.0
 description: >
-  Strips template sentences from a manuscript, scores 0–100 AI-likeness and
-  reports each edit.
+  Scores 0–100 AI-likeness, flags template sentences, and reports what to
+  change. It does not rewrite the text.
 metadata:
   version: 1.4.0
   author: Jiaming Shi
@@ -14,8 +14,9 @@ metadata:
 
 # ai-trace-remover
 
-Strips formulaic phrasing and grades the residue. It never rewrites your
-argument and never deletes a sentence silently.
+Scores formulaic phrasing and grades the residue; the rewriting is the
+agent's job. It never rewrites your argument and never deletes a sentence
+silently.
 
 - **Stage:** `processors` · **Sandbox:** no · **Dependencies:** stdlib only
 
@@ -29,7 +30,7 @@ python run.py --root <WS> --action scan -- <file>
 
 - Everything after `--` is forwarded to the legacy CLI, which takes the
   manuscript path positionally.
-- Only matched patterns are touched, and every change is reported.
+- Only matched patterns are flagged, and every finding is reported.
 - The gate lands in `<WS>/process/gates/ai-trace-remover_<ts>.json`.
 
 ## When to use

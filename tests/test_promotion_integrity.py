@@ -131,6 +131,85 @@ def test_a_gate_from_before_136_is_unbound_not_trusted(tmp_path):
     assert router.stale_gates(str(ws)) == []
 
 
+def test_gate_order_follows_the_timestamp_not_the_file_name(tmp_path):
+    """A file named to sort last must not outrank a later gate.
+
+    ``gate_records`` used to take the last name in ``sorted(os.listdir())``,
+    so ``formula-validator_zzzz.json`` beat every timestamped gate.
+    """
+    ws = _ws(tmp_path)
+    rel = "material/initial/model.py"
+    digest = _sha((ws / rel).read_text(encoding="utf-8"))
+    _gate(ws, "formula-validator", inputs={rel: digest})
+    (ws / "process" / "gates" / "formula-validator_zzzz.json").write_text(
+        json.dumps({
+            "skill": "formula-validator", "status": "PASS",
+            "evidence_level": "EXACT", "reason": "forged",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "inputs": {rel: digest},
+        }), encoding="utf-8")
+
+    newer = ws / "process" / "gates" / "formula-validator_20260101T000100Z.json"
+    newer.write_text(json.dumps({
+        "skill": "formula-validator", "status": "FAIL",
+        "evidence_level": "EXACT", "reason": "units do not match",
+        "timestamp": "2026-01-01T00:01:00Z",
+    }), encoding="utf-8")
+
+    assert [f["skill"] for f in router.failed_gates(str(ws))] == [
+        "formula-validator"]
+    with pytest.raises(router.PromotionLocked):
+        router.promote(str(ws), STAMP)
+
+
+def test_a_gate_without_a_timestamp_cannot_win_the_newest_slot(tmp_path):
+    ws = _ws(tmp_path)
+    _gate(ws, "formula-validator")
+    (ws / "process" / "gates" / "formula-validator_zzzz.json").write_text(
+        json.dumps({"skill": "formula-validator", "status": "PASS",
+                    "evidence_level": "EXACT", "reason": "no timestamp"}),
+        encoding="utf-8")
+
+    newest = router.gate_records(str(ws))["formula-validator"]["gate"]
+    assert newest.endswith("formula-validator_20260101T000000Z.json")
+
+
+def test_a_lone_untimed_fail_still_locks_promotion(tmp_path):
+    """An untimed gate cannot win "newest", but it must not disappear.
+
+    Dropping it entirely would turn a lone FAIL into an unlocked workspace.
+    """
+    ws = _ws(tmp_path)
+    (ws / "process" / "gates" / "formula-validator_zzzz.json").write_text(
+        json.dumps({"skill": "formula-validator", "status": "FAIL",
+                    "evidence_level": "EXACT", "reason": "no timestamp"}),
+        encoding="utf-8")
+
+    assert [f["skill"] for f in router.failed_gates(str(ws))] == [
+        "formula-validator"]
+    with pytest.raises(router.PromotionLocked):
+        router.promote(str(ws), STAMP)
+
+
+def test_an_unbound_pass_gate_blocks_promotion(tmp_path):
+    """A PASS with no digests names nothing it judged; it must not publish."""
+    ws = _ws(tmp_path)
+    _gate(ws, "data-profiler")
+
+    assert [u["skill"] for u in router.unbound_gates(str(ws))] == [
+        "data-profiler"]
+    with pytest.raises(router.PromotionLocked) as exc:
+        router.promote(str(ws), STAMP)
+    assert "unbound gate" in str(exc.value)
+    assert "--allow-unbound" in str(exc.value)
+    assert not list((ws / "results").glob("promoted_*"))
+
+    assert router.promote(str(ws), STAMP, allow_unbound=True) is not None
+    entry = json.loads((ws / "results" / router.PROMOTION_LOG)
+                       .read_text(encoding="utf-8").strip())
+    assert entry["approval"]["allow_unbound"] is True
+
+
 def test_a_pass_whose_skill_code_changed_is_stale(tmp_path, monkeypatch):
     ws = _ws(tmp_path)
     _gate(ws, "formula-validator", digest="0" * 32)

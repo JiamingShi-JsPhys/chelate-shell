@@ -16,5 +16,5 @@
   ],
   "sandbox_required": true,
   "entrypoint": "scripts/run.py",
-  "description": "Atom-conservation gate: parses a molecular formula or chemical equation and verifies the left/right element tallies match (rdkit periodic-table cross-check). Degrades to UNVERIFIED when rdkit is absent. Runs in an isolated sandbox with a 120-second circuit-breaker."
+  "description": "Atom-conservation gate: parses a molecular formula or chemical equation and verifies the left/right element tallies match (rdkit periodic-table cross-check). Degrades to UNVERIFIED when rdkit is absent. Runs in an isolated sandbox with a 600-second circuit-breaker."
 }

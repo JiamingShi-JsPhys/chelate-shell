@@ -391,8 +391,41 @@ class PromotionLocked(RuntimeError):
     """Raised when process/ still holds a gate that failed."""
 
 
+def _gate_timestamp(data: Dict[str, Any]):
+    """The gate's ISO-8601 timestamp as a timezone-aware datetime.
+
+    ``None`` when the field is absent or unparsable.  A gate that cannot be
+    placed on a timeline must not win the "newest" comparison: otherwise a
+    file named to sort last could clear a failure it never answered.
+    """
+    raw = str(data.get("timestamp") or "").strip()
+    if not raw:
+        return None
+    try:
+        stamp = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        # Python 3.10's fromisoformat rejects the compact form some older
+        # writers used (``20260101T000000Z``); accept it explicitly rather
+        # than dropping those gates from the ordering.
+        try:
+            stamp = datetime.strptime(raw, "%Y%m%dT%H%M%SZ")
+        except ValueError:
+            return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp
+
+
 def gate_records(root: str) -> Dict[str, Dict[str, Any]]:
     """The newest gate per skill, with its file name and parsed body.
+
+    "Newest" means the latest ``timestamp`` field, with the file name as the
+    tie-breaker.  Directory order is not an ordering: a gate named
+    ``..._zzzz.json`` must not outrank a later one whose name sorts earlier.
+    A gate without a parseable timestamp sorts as the oldest gate: it can
+    never win "newest", but it is not dropped either — a lone untimed FAIL
+    still locks the workspace, and a lone untimed PASS is still refused as
+    unbound.
 
     `{skill: {"gate": "process/gates/x.json", "data": {...}}}`.  Gates that
     cannot be parsed are skipped rather than guessed at.
@@ -411,8 +444,16 @@ def gate_records(root: str) -> Dict[str, Dict[str, Any]]:
             continue
         if not isinstance(data, dict):
             continue
+        stamp = _gate_timestamp(data)
+        if stamp is None:
+            # Not placeable on the timeline: it never wins "newest", but it
+            # must still be seen.  Dropping it would let a lone untimed FAIL
+            # disappear and unlock the workspace — a fail-open regression.
+            stamp = datetime.min.replace(tzinfo=timezone.utc)
         skill = str(data.get("skill") or name.rsplit("_", 1)[0])
-        stamp = str(data.get("timestamp") or "")
+        previous = newest.get(skill)
+        if previous is not None and (stamp, name) <= (previous[0], previous[1]):
+            continue
         newest[skill] = (stamp, name, data)
     return {skill: {"gate": f"process/gates/{name}", "data": data}
             for skill, (_stamp, name, data) in newest.items()}
@@ -449,6 +490,28 @@ def unverified_gates(root: str) -> List[Dict[str, str]]:
         if str(data.get("status") or "").upper() == "UNVERIFIED":
             out.append({"skill": skill, "gate": str(rec["gate"]),
                         "reason": str(data.get("reason") or "")})
+    return out
+
+
+def unbound_gates(root: str) -> List[Dict[str, str]]:
+    """The newest PASS gates that carry no input or skill provenance.
+
+    A gate written before v1.3.6 has neither ``inputs`` nor ``provenance``:
+    it says a check passed at some time but names nothing it judged.  It
+    cannot be called stale — there is nothing to compare — so without this
+    check it was the quiet way past both the failure lock and the expiry
+    check: write one JSON file and publish.  Promotion therefore refuses it
+    unless the caller deliberately passes ``allow_unbound``.
+    """
+    out: List[Dict[str, str]] = []
+    for skill, rec in sorted(gate_records(root).items()):
+        data = rec["data"]
+        if str(data.get("status") or "").upper() != "PASS":
+            continue
+        if data.get("inputs") or data.get("provenance"):
+            continue
+        out.append({"skill": skill, "gate": str(rec["gate"]),
+                    "reason": "gate carries no input or skill digests"})
     return out
 
 
@@ -835,10 +898,14 @@ def _stage_declared(root: str, files: List[Dict[str, str]],
                                       f"Windows device")
         src = os.path.join(root, *parts)
         paths.ensure_within(root, src, what="declared output")
+        if parts[0] != "process":
+            raise PromotionLocked(
+                f"declared output {rel!r} is outside process/; promotion "
+                f"publishes the process tree only")
         if os.path.islink(src) or not os.path.isfile(src):
             raise PromotionLocked(
                 f"declared output {rel} is not a regular file in the workspace")
-        target = parts[1:] if parts[0] == "process" else parts
+        target = parts[1:]
         dst = os.path.join(staging, *target)
         paths.ensure_within(staging, dst, what="staged output")
         folder = os.path.dirname(dst)
@@ -864,17 +931,21 @@ def _stage_declared(root: str, files: List[Dict[str, str]],
 def promote(root: str, stamp: str,
             approval_info: Optional[Dict] = None,
             allow_unverified: bool = False,
+            allow_unbound: bool = False,
             files: Optional[List[Dict[str, str]]] = None,
             manifest_sha256: str = "") -> Optional[str]:
     """Publish process/ into results/promoted_<stamp>/ — atomically.
 
-    Three checks stand between a run and a deliverable, and each of them
+    Four checks stand between a run and a deliverable, and each of them
     fails closed:
 
     * a newest gate that is ``FAIL`` locks the workspace (as in 1.3.6);
     * a newest gate that is ``UNVERIFIED`` — a check that could not be made —
       blocks the promotion unless the caller asked for the override, which is
       recorded (see `allow_unverified`);
+    * a newest gate that is ``PASS`` but carries no input or skill digests
+      never described the bytes on disk, so it is refused unless the caller
+      accepts it explicitly (see `allow_unbound`);
     * a newest gate that is ``PASS`` but whose recorded input digests or
       skill digest no longer match the workspace has *expired*: it judged
       bytes that are no longer there.
@@ -900,6 +971,14 @@ def promote(root: str, stamp: str,
             + ", ".join(sorted({s["skill"] for s in stale}))
             + "): its input or skill code changed after it ran; re-run that "
               "skill so the PASS describes the files on disk")
+    unbound = unbound_gates(root)
+    if unbound and not allow_unbound:
+        raise PromotionLocked(
+            "process/ holds an unbound gate ("
+            + ", ".join(sorted({u["skill"] for u in unbound}))
+            + "): it records no input or skill digests, so nothing can tell "
+              "whether it still describes the files on disk. Re-run that "
+              "skill, or pass --allow-unbound to accept it deliberately")
     unverified = unverified_gates(root)
     if unverified and not allow_unverified:
         raise PromotionLocked(
@@ -933,6 +1012,7 @@ def promote(root: str, stamp: str,
     os.replace(staging, dst)  # one rename: the whole set, or nothing
     info = dict(approval_info or {})
     info["allow_unverified"] = bool(allow_unverified)
+    info["allow_unbound"] = bool(allow_unbound)
     info["freshness"] = gate_freshness(root)
     if files is not None:
         info["manifest_sha256"] = str(manifest_sha256 or "")
@@ -973,10 +1053,13 @@ def write_reports(root: str, result: dict) -> Dict[str, str]:
 
 
 # Extensions whose content is worth scanning for prompt-injection markers
-# before the pipeline processes them. Binary / heavy formats are skipped.
+# before the pipeline processes them. Binary / heavy formats are skipped,
+# except PDF: fulltext-extractor exists to read them, so a PDF without a text
+# layer is a realistic carrier. Its text is pulled through lib.pdf_text and
+# scanned like any other input.
 _TEXT_INPUT_EXTS = frozenset({
     "md", "markdown", "txt", "text", "json", "yaml", "yml", "tex", "bib",
-    "csv", "py", "html", "xml", "rst",
+    "csv", "py", "html", "xml", "rst", "pdf",
 })
 
 
@@ -1007,8 +1090,16 @@ def _scan_inputs_for_injection(inputs, root: str):
         if not p.is_file():
             continue
         try:
-            text = p.read_text(encoding="utf-8", errors="ignore")
+            if p.suffix.lstrip(".").lower() == "pdf":
+                from lib.chelate_core import pdf_text
+                text = pdf_text.read_text(p)
+            else:
+                text = p.read_text(encoding="utf-8", errors="ignore")
         except Exception:
+            # An unreadable PDF (no text layer, missing backend, corrupt
+            # file) is not silently trusted: the skill that consumes it will
+            # report its own UNVERIFIED gate. The pre-scan simply has nothing
+            # to match on.
             continue
         verdict = scan_text(text)
         if not verdict.get("blocked"):
@@ -1019,6 +1110,7 @@ def _scan_inputs_for_injection(inputs, root: str):
             "skill": "injection-scan",
             "status": "FAIL",
             "blocked": True,
+            "timestamp": _iso_now(),
             "reason": "prompt-injection markers in input: "
                       + ", ".join(verdict.get("hits", [])),
             "artifacts": [str(p)],
@@ -1083,6 +1175,7 @@ def run(root: str, mode: str = "a", input_kind: str = "",
         timeout: int = 600, debug: bool = False,
         require_approval: bool = True,
         allow_unverified: bool = False,
+        allow_unbound: bool = False,
         publish: bool = True) -> dict:
     """Execute the pipeline; returns the full decision record (see module doc).
 
@@ -1272,7 +1365,8 @@ def run(root: str, mode: str = "a", input_kind: str = "",
         # products become deliverables and later stages stop seeing them as
         # provisional. It needs a token a human issued for this exact plan.
         params = approval.pipeline_params(mode, input_kind, inputs, selected,
-                                          allow_unverified=allow_unverified)
+                                          allow_unverified=allow_unverified,
+                                          allow_unbound=allow_unbound)
         if require_approval:
             try:
                 token = approval.consume(root, "promote", params)
@@ -1287,7 +1381,8 @@ def run(root: str, mode: str = "a", input_kind: str = "",
                     promoted = promote(root, stamp, {
                         "source": "token",
                         "nonce": token.get("nonce"),
-                    }, allow_unverified=allow_unverified)
+                    }, allow_unverified=allow_unverified,
+                       allow_unbound=allow_unbound)
                 except PromotionLocked as exc:
                     result["blocked"] = "gate"
                     result["reason"] = f"promotion withheld: {exc}"
@@ -1311,7 +1406,8 @@ def run(root: str, mode: str = "a", input_kind: str = "",
                     promoted = promote(root, stamp, {
                         "source": "scripted-run",
                         "unsafe_auto": True,
-                    }, allow_unverified=allow_unverified)
+                    }, allow_unverified=allow_unverified,
+                       allow_unbound=allow_unbound)
                 except PromotionLocked as exc:
                     result["blocked"] = "gate"
                     result["reason"] = f"promotion withheld: {exc}"

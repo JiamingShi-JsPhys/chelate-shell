@@ -342,8 +342,12 @@ def main(argv=None) -> int:
     base = Path(args.out) if args.out else Path(tempfile.mkdtemp(
         prefix="chelate-graphene-"))
     base.mkdir(parents=True, exist_ok=True)
-    # Keys live outside every workspace, as they do in a real run.
+    # Keys live outside every workspace, in a demo-local directory.  The
+    # override is honoured only with CHELATE_TESTING=1, and both are set
+    # here so this scripted demo never creates keys in the user's real
+    # per-user directory.
     os.environ.setdefault("CHELATE_KEY_ROOT", str(base / "_keys"))
+    os.environ.setdefault("CHELATE_TESTING", "1")
     # The part of the run that needs a person.  This demo is scripted, so it
     # declares the scripted hatch instead of typing the phrase — and says so.
     os.environ.setdefault("CHELATE_UNSAFE_AUTO_APPROVE", "1")

@@ -55,7 +55,7 @@ Chelate Shell 在 [Drawerrr 2026 AI 安全与控制挑战赛](https://www.drawer
 
 当前 AI 生态里每个技能都在解决单点问题：校验公式、追踪视频、整理文件。但当 Agent 面对复杂任务时，它常常不知道**该按什么顺序、在什么位置调用哪个技能**——散落的、无状态的调用会带来上下文污染、文件版本混乱，以及不可信的幻觉输出。Chelate Shell 从两个层面回应这个问题，两者都在同一个仓库里。
 
-- **25 个技能用代码直接实现各自的算法。** `formula-validator` 在 SymPy 之上执行五层判定并用 pint 交叉校验单位；`quantitative-validator` 通过 RDKit 配平化学方程式；`longitudinal-analysis` 在 R 中调用 lme4 与 lavaan；`video-tracker` 在 OpenCV 中执行 CSRT 跟踪并对轨迹计算 FFT；`ml-auditor` 用 scikit-learn 检查标注数据集的泄漏与标签错误；`sci-visualizer` 渲染出版级统计图；`fulltext-extractor` 按页区间抽取 PDF 文本；`latex-exporter` 仅用标准库把 Markdown 报告合成为可编译的 `.tex`。
+- **25 个技能用代码直接实现各自的算法。** `formula-validator` 在 SymPy 之上执行五层判定并用 pint 交叉校验单位；`quantitative-validator` 核对给定化学方程式的原子守恒，并用 RDKit 做可选的元素符号交叉校验；`longitudinal-analysis` 在 R 中调用 lme4 与 lavaan；`video-tracker` 在 OpenCV 中执行 CSRT 跟踪并对轨迹计算 FFT；`ml-auditor` 用 scikit-learn 检查标注数据集的泄漏与标签错误；`sci-visualizer` 渲染出版级统计图；`fulltext-extractor` 按页区间抽取 PDF 文本；`latex-exporter` 仅用标准库把 Markdown 报告合成为可编译的 `.tex`。
 - **调度器提供单个技能无法自行提供的保证。** `core/router.py` 拆解任务、强制四区工作区结构，并按确定性的阶段顺序路由，使相同输入始终产生相同计划；每次调用都写下一个类型化门禁，在第一个 `FAIL` 处停下，缺依赖时明确报告 `UNVERIFIED`。
 - **唯一不可逆的一步需要一个人点头。** 从 `process/` 提升到 `results/` 必须有一条针对本次计划、由人签发的审批；密钥在工作区之外，agent 无法自签；没有审批时流水线照常跑完，但不会往 `results/` 写任何东西，并以非零码退出。
 
@@ -129,20 +129,20 @@ python cli.py update --apply    # 调用各宿主自己的更新命令
 | 命令 | 作用 |
 |---|---|
 | `/chelate-shell:figure` | 从 CSV 或 JSON 数据集出图（柱状 / 折线 / 散点 / 箱线），输出到 `process/figures/`，同时给矢量 PDF 与位图 PNG |
-| `/chelate-shell:model3d` | 从 JSON 规格生成 Wavefront `.obj`，或审计、合并已有网格，输出到 `process/models/` |
+| `/chelate-shell:model3d` | 审计或合并已有网格（受支持），或按 JSON 规格生成 Wavefront `.obj`（实验性），输出到 `process/models/` |
 
 ```text
 /chelate-shell:figure data.csv —— 画电压随时间的散点图
 /chelate-shell:model3d spec.json
 ```
 
-两者都在沙箱内运行并带 120 秒熔断：输入异常时降级为 `UNVERIFIED`，不会把整条流水线卡住。
+两者都在沙箱内运行并带 600 秒熔断：输入异常时降级为 `UNVERIFIED`，不会把整条流水线卡住。
 
 ### 两个随插件注册的子代理
 
 | 子代理 | 适用场景 | 可调用的技能 |
 |---|---|---|
-| `spatial_agent` | 3D 内容——图像转 3D、视频转 3D、场景合成、网格质检 | 3d-modeler、sci-visualizer、security-guard |
+| `spatial_agent` | 3D 内容——按 JSON 规格生成 OBJ 网格、场景合成、网格质检 | 3d-modeler、sci-visualizer、security-guard |
 | `visual_agent` | 出版级视觉——二维图表、静态示意图、gif 逐帧、出图质检、LaTeX 导出 | sci-visualizer、latex-exporter、security-guard |
 
 任务匹配时宿主会自动交给它们，也可以在请求里点名。每个子代理都受技能白名单、可写路径白名单（`assets/`、`process/`、`results/`）与步数预算约束，越不出自己的角色范围。
@@ -225,7 +225,7 @@ python cli.py approve  --root <ws> --mode a     # 按提示输入确认词
 python cli.py publish  --root <ws>              # 只发布这批字节
 ```
 
-审批绑定 action、工作区真实路径、模式与选择的技能、每个输入文件的 SHA-256，以及 15 分钟有效期；签名密钥存放在工作区之外，agent 无法自签。没有凭据时运行照常完成——尝试记录留在 `process/` 里——但流水线不会往 `results/` 写任何东西，并以非零码退出。
+审批绑定 action、工作区真实路径、模式与选择的技能、每个输入文件的 SHA-256，以及 15 分钟有效期；`approve` 会在当场从 `process/` 重新构建发布清单，在要求确认之前逐条打印路径、大小与摘要，并拒绝任何指向 `process/` 之外文件的清单。签名密钥存放在工作区之外，agent 无法自签。没有凭据时运行照常完成——尝试记录留在 `process/` 里——但流水线不会往 `results/` 写任何东西，并以非零码退出。
 
 这道闸门守的是 `promote()`，不是目录本身：手上有文件写入工具的 agent 仍可以自己把文件拷进 `results/`，实测中确实有 agent 这么做了。所以每一次提升都会记入 `results/.promotions.jsonl`（带上授权它的 token 以及每个文件的哈希），`python cli.py audit --root <ws>` 会把 `results/` 里没有对应提升记录的文件逐个列出并以退出码 1 结束；每次流水线报告里也会带同一份 `results_audit`。
 
@@ -304,7 +304,8 @@ chelate-shell/
 
 - **唯一不可逆的一步要人点头。** 提升需要一条绑定本次计划的 token：action、工作区、模式/选择、每个输入文件的哈希、15 分钟有效期，HMAC-SHA256 签名，原子消费（`O_CREAT|O_EXCL`），无法重放。密钥在 `%LOCALAPPDATA%\chelate\keys\`（或 `$XDG_DATA_HOME`），不在工作区里。
 - **签发侧同样在 agent 够不到的地方。** 签发要求一个交互终端，且必须**输入** `approve promote`；EOF、管道或任何其他回答都算拒绝。`CHELATE_UNSAFE_AUTO_APPROVE=1` 是 CI 的开口，名字就是它的实际强度：环境变量，谁给子进程设上谁就拿到了——agent 也能。它记录的是“没人在看”这条声明，不是一次人工审批，提升日志里写的是 `scripted-run`。
-- **检查会随它检查的字节过期。** 每份门禁都记下它被交给的文件的 SHA-256 与技能自身代码的摘要。事后改掉或删掉其中任何一个，门禁即失效：提升被拒绝并点名那个文件，直到该技能重跑一次。`UNVERIFIED`——某项检查做不成——不再能把结果带进 `results/`，除非有人把 `--allow-unverified` 绑进 token。
+- **检查会随它检查的字节过期。** 每份门禁都记下它被交给的文件的 SHA-256 与技能自身代码的摘要。事后改掉或删掉其中任何一个，门禁即失效：提升被拒绝并点名那个文件，直到该技能重跑一次。`UNVERIFIED`——某项检查做不成——不再能把结果带进 `results/`，除非有人把 `--allow-unverified` 绑进 token。完全没有摘要的 PASS 会被当作 `unbound` 拒绝，其显式放行开关是 `--allow-unbound`。
+- **门禁文件在 1.4.0 里仍可写、未签名。** `process/gates/*.json` 位于 agent 可写区。unbound PASS 会被拒绝，输入变了会让 bound gate 过期，但同一 OS 用户下的进程可以保留既有摘要、直接改掉 gate 的 `status`。给门禁签名需要独立身份的写入端——这与 broker 要到达的 OS 边界是同一件事，本版本不做这个声称。
 - **发布是一次改名。** 拷贝先落在暂存目录再改名到 `results/`，提升被打断不会留下半个已发布目录；指向工作区之外的符号链接与硬链接在这道边界上被拒绝，而不是被复制。
 - **运行读的是冻结的输入。** 声明输入在派发前被复制进 `.chelate/snapshots/<内容id>/`，技能拿到的是那些路径，运行中途改原文件改变不了检查所见的字节。超过 256 MiB 的输入从原路径派发，并在报告里标明。
 - **发出去的东西能收回。** `cli.py revoke` 删除未消费的审批；`cli.py rotate-key` 换掉签名密钥，令其下签发的 token 全部失效，而旧的提升记录仍可验证。

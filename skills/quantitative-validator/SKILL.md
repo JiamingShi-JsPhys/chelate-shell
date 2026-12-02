@@ -2,8 +2,8 @@
 name: quantitative-validator
 version: 1.4.0
 description: >
-  Atom-conservation gate for molecular formulae and equations; balances and
-  checks with rdkit.
+  Atom-conservation gate for molecular formulae and equations; rdkit
+  cross-checks element symbols.
 metadata:
   version: 1.4.0
   author: Jiaming Shi

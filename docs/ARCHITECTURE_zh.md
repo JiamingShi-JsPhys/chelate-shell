@@ -34,7 +34,7 @@ flowchart LR
     subgraph CALL["单次技能调用 — run_skill()"]
         direction TB
         AD["适配器 run.py<br/>--root --action"]
-        SB["core/sandbox.py<br/>声明 sandbox_required 时 120 秒熔断"]
+        SB["core/sandbox.py<br/>声明 sandbox_required 时 600 秒熔断"]
         AD -->|"需沙箱"| SB
     end
     GATE["process/gates/ — 每次运行一个 GateResult<br/>PASS / UNVERIFIED / FAIL"]

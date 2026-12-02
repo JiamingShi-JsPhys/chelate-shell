@@ -116,12 +116,20 @@ def cmd_approve(args) -> int:
         if args.selected else []
     params = approval.pipeline_params(args.mode, args.input_kind,
                                       inputs, selected,
-                                      allow_unverified=args.allow_unverified)
-    # The token names the bytes, not just the plan: whatever is pending is
-    # what this approval authorises, and a rebuilt manifest will not match.
-    manifest_sha, manifest_nonce = _manifest_for_approval(root, params)
+                                      allow_unverified=args.allow_unverified,
+                                      allow_unbound=args.allow_unbound)
+    # The token names the bytes, not just the plan. Rebuild the manifest from
+    # process/ so a pre-written pending file cannot choose what is approved,
+    # and show that list before the confirmation.
+    manifest, manifest_sha = _manifest_for_approval(root, params)
+    problems = manifest.problems()
+    if problems:
+        for problem in problems:
+            print(f"invalid manifest: {problem}", file=sys.stderr)
+        return 2
+    _describe_manifest(manifest)
     try:
-        token = _issue_token(root, args, params, manifest_sha, manifest_nonce)
+        token = _issue_token(root, args, params, manifest_sha, manifest.nonce)
     except approval.HumanRequired as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
@@ -203,24 +211,41 @@ def _build_manifest(root: str, params, runtime=None):
 
 
 def _manifest_for_approval(root: str, params):
-    """(digest, nonce) of the manifest this token binds.
+    """The manifest this token binds, rebuilt from process/ right now.
 
-    The pending manifest is reused only when its plan is the same one; a
-    different plan rebuilds it, because an approval for one plan must not be
-    spendable on another. Building it here means `approve` works whether it
-    runs before or after the pipeline.
+    The pending manifest lives in the agent-writable workspace.  Treating it
+    as the source of truth would let an Agent name files the human never saw:
+    `approve` would bind that list and `publish` would copy it.  Rebuilding
+    enumerates `process/` again, so the list shown before the confirmation is
+    the list the token binds.  The rebuilt manifest replaces the pending file,
+    which is what `publish` later reads.
     """
-    manifest = None
-    try:
-        manifest, stored = _read_pending(root)
-    except (OSError, ValueError):
-        manifest = None
-    else:
-        if stored != params:
-            manifest = None
-    if manifest is None:
-        manifest = _build_manifest(root, params)
-    return manifest.digest(), manifest.nonce
+    manifest = _build_manifest(root, params)
+    return manifest, manifest.digest()
+
+
+def _describe_manifest(manifest) -> None:
+    """Show the human the exact set an approval would bind.
+
+    The confirmation used to say only "type approve promote".  A person
+    cannot approve an object they have not seen, so print every path, its
+    size and the first 16 hex of its digest, plus the manifest digest.
+    """
+    print(f"workspace: {manifest.workspace}", file=sys.stderr)
+    print(f"runtime:   {manifest.runtime}", file=sys.stderr)
+    print(f"expires:   {manifest.expires_at}", file=sys.stderr)
+    print(f"publish set ({len(manifest.outputs)} file(s)):", file=sys.stderr)
+    for item in manifest.outputs:
+        rel = str(item.get("path", ""))
+        digest = str(item.get("sha256", ""))
+        full = os.path.join(manifest.workspace,
+                            *rel.replace("\\", "/").split("/"))
+        try:
+            size = f"{os.path.getsize(full)} bytes"
+        except OSError:
+            size = "missing"
+        print(f"  {rel}  {size}  sha256 {digest[:16]}", file=sys.stderr)
+    print(f"manifest sha256: {manifest.digest()}", file=sys.stderr)
 
 
 def _publish(root: str, manifest, params, require_approval: bool = True):
@@ -235,7 +260,8 @@ def _publish_or_hold(root: str, result: dict, inputs, selected,
     """The pipeline's one irreversible step, through the runtime."""
     params = approval.pipeline_params(args.mode, args.input_kind, inputs,
                                       selected,
-                                      allow_unverified=args.allow_unverified)
+                                      allow_unverified=args.allow_unverified,
+                                      allow_unbound=args.allow_unbound)
     try:
         manifest = _build_manifest(root, params)
     except OSError as exc:
@@ -411,6 +437,7 @@ def cmd_pipeline(args) -> int:
         timeout=args.timeout,
         debug=args.debug,
         allow_unverified=args.allow_unverified,
+        allow_unbound=args.allow_unbound,
         publish=False,
     )
     # Publication is not the router's decision any more: it is a manifest
@@ -657,6 +684,12 @@ def build_parser() -> argparse.ArgumentParser:
                          "the approval token: `approve --allow-unverified` "
                          "must have been used for the token to be spendable "
                          "here")
+    pp.add_argument("--allow-unbound", action="store_true",
+                    help="accept PASS gates that recorded no input or skill "
+                         "digests (written before v1.3.6, or forged). Bound "
+                         "into the approval token: `approve --allow-unbound` "
+                         "must have been used for the token to be spendable "
+                         "here")
     pp.set_defaults(fn=cmd_pipeline)
 
     pa = sub.add_parser(
@@ -680,6 +713,11 @@ def build_parser() -> argparse.ArgumentParser:
                     help="bind this approval to a run that may promote past "
                          "an UNVERIFIED gate; without it, such a run is "
                          "refused even if the token is otherwise valid")
+    pa.add_argument("--allow-unbound", action="store_true",
+                    help="bind this approval to a run that may promote past "
+                         "a PASS gate with no input or skill digests; "
+                         "without it, such a run is refused even if the "
+                         "token is otherwise valid")
     pa.set_defaults(fn=cmd_approve)
 
     ppub = sub.add_parser(

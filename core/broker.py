@@ -7,9 +7,10 @@ Data schemas:
     State:  <workspace>/.chelate/broker/
                 submit.key    random bytes, read by the worker's submit client
                 approve.key   random bytes, read by the human's approve CLI
-                keys/         approval signing key (approval.KEY_ROOT)
                 broker.json   {pid, started, version, workspace, results}
                 log.jsonl     one line per accepted or refused request
+            The approval signing key is not here: it lives in the per-user
+            data directory (approval._key_root()), outside the workspace.
     Wire:   newline-free JSON over `multiprocessing.connection` byte channels,
             one request and one reply per message. **No pickle**: the broker
             deserialises JSON only, so a peer that can connect cannot hand it
@@ -43,6 +44,7 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import sys
 import threading
 from datetime import datetime, timezone
 from typing import Any, Dict, Tuple
@@ -86,7 +88,79 @@ def state_dir(workspace: str) -> str:
 
 
 def key_root(workspace: str) -> str:
-    return os.path.join(state_dir(workspace), "keys")
+    """The approval signing-key directory — the per-user one, never the
+    workspace.
+
+    This used to be ``<workspace>/.chelate/broker/keys``, which inverted the
+    property the broker exists to provide: the worker writes the workspace,
+    so it could write or replace the key the broker signs with.  It now
+    resolves exactly where ``approval._key_root()`` does, outside every
+    workspace the agent can write.
+    """
+    from core import approval
+    return str(approval._key_root())
+
+
+def _migrate_legacy_key_root(workspace: str) -> int:
+    """Move the workspace's key from the pre-1.4.1 broker directory.
+
+    A 1.4.0 broker that set ``CHELATE_KEY_ROOT`` kept its signing key in
+    ``<workspace>/.chelate/broker/keys``.  Upgrading must not orphan it, but
+    it must not leave a private key in the agent-writable workspace either:
+    copy the one key that names this workspace, verify the copy byte for
+    byte, then remove the source.  An existing key in the new directory is
+    never overwritten; a symlink is skipped.  Returns the number moved.
+
+    The migrated key was reachable from the workspace before the upgrade, so
+    it is not evidence of a clean key: the caller should rotate it if that
+    workspace was not trusted.
+    """
+    from core import approval
+    legacy = os.path.join(state_dir(workspace), "keys")
+    if not os.path.isdir(legacy):
+        return 0
+    target = key_root(workspace)
+    os.makedirs(target, exist_ok=True)
+    wanted = os.path.basename(approval._key_path(workspace))
+    moved = 0
+    leftovers = []
+    for name in sorted(os.listdir(legacy)):
+        if name != wanted:
+            continue
+        src = os.path.join(legacy, name)
+        dst = os.path.join(target, name)
+        if os.path.islink(src) or not os.path.isfile(src):
+            continue
+        if os.path.exists(dst):
+            continue
+        with open(src, "rb") as fh:
+            data = fh.read()
+        if not data:
+            continue
+        _write_private(dst, data)
+        with open(dst, "rb") as fh:
+            if fh.read() != data:
+                raise OSError(
+                    f"key migration verification failed for {dst}; the "
+                    f"workspace copy at {src} was left in place")
+        try:
+            os.remove(src)
+        except OSError:
+            leftovers.append(src)
+        moved += 1
+    if moved:
+        try:
+            os.rmdir(legacy)  # only succeeds when nothing is left
+        except OSError:
+            pass
+        print(f"chelate: moved {moved} signing key(s) from {legacy} to "
+              f"{target}. The key was reachable from the workspace before "
+              f"the upgrade; run `python cli.py rotate-key --root <ws>` if "
+              f"that workspace was not trusted.", file=sys.stderr)
+    for path in leftovers:
+        print(f"chelate: could not remove the migrated key copy at {path}; "
+              f"remove it by hand", file=sys.stderr)
+    return moved
 
 
 def _addresses(workspace: str) -> Tuple[str, str]:
@@ -239,7 +313,7 @@ class Broker:
     def start(self) -> "Broker":
         from multiprocessing.connection import Listener
         ensure_state(self.workspace)
-        os.environ["CHELATE_KEY_ROOT"] = key_root(self.workspace)
+        _migrate_legacy_key_root(self.workspace)
         addresses = dict(zip((SUBMIT, APPROVE), _addresses(self.workspace)))
         for channel, address in addresses.items():
             listener = Listener(address, family=_family(),
@@ -436,6 +510,7 @@ class Broker:
                                "issued": token.get("issued"),
                                "manifest_sha256": manifest_sha},
                 allow_unverified=bool(params.get("allow_unverified")),
+                allow_unbound=bool(params.get("allow_unbound")),
                 files=manifest.outputs, manifest_sha256=manifest_sha)
         except Exception as exc:  # locked, stale, unverified, link
             self._log({"event": "refused", "channel": channel, "op": "submit",

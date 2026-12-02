@@ -38,10 +38,13 @@ the run and keeps `process/` locked. A run with no failing gate writes the
 pipeline report plus the `_broadcast/` index, and describes the bytes it
 produced in `.chelate/pending/manifest.json`: every file under `process/` with
 its SHA-256, the skill-set lock and a nonce. Publishing is a separate act —
-`cli.py approve` binds a one-time token to that manifest's digest (and adopts
-its nonce), and `cli.py publish` submits the same manifest through the
-selected runtime. Without the bound token the submission is withheld, the
-report records `"blocked": "approval"`, and nothing is copied.
+`cli.py approve` rebuilds the manifest from `process/` (the pending file is
+agent-writable and is not trusted), prints every path and digest, and binds a
+one-time token to the rebuilt manifest's digest (adopting its nonce); the
+manifest may name only files under `process/`. `cli.py publish` submits the
+same manifest through the selected runtime. Without the bound token the
+submission is withheld, the report records `"blocked": "approval"`, and
+nothing is copied.
 
 What lands in `results/` is exactly the file list the manifest declared.
 `router.promote(files=…)` stages that set and hashes each file as it copies
@@ -193,8 +196,8 @@ order.
   in-process (`scripts/engine.py`); renders publication-quality charts
   (matplotlib/seaborn/pandas) and frame-scans gif/animation inputs with
   optional Pillow.
-- **3d-modeler** (`domain_extensions`) — image-to-3D, video-to-3D, and 3D
-  scene composition. **Sandbox** (`sandbox_required: true`), 120 s circuit-breaker.
+- **3d-modeler** (`domain_extensions`) — OBJ mesh generation from a JSON
+  spec, and 3D scene composition. **Sandbox** (`sandbox_required: true`), 600 s circuit-breaker.
 
 > **Note:** `sem-copilot` (the SEM/AMOS replacement) has been extracted as an
 > independent standalone plugin. Please refer to its separate repository:
@@ -287,9 +290,10 @@ keeping the stdout contract clean.
    `process/` and nothing is promoted. Fix the cause; do not bypass the gate.
 4. **Promotion is earned twice.** Every gate must pass *and* a person must
    have approved these exact bytes: `cli.py pipeline` produces, `cli.py
-   approve` binds the pending manifest, `cli.py publish` submits it. Without
-   the bound token the run still completes and the report records
-   `"blocked": "approval"`, but nothing is copied to `results/promoted_<ts>/`.
+   approve` rebuilds the manifest from `process/`, prints the file list and
+   binds it, `cli.py publish` submits it. Without the bound token the run
+   still completes and the report records `"blocked": "approval"`, but
+   nothing is copied to `results/promoted_<ts>/`.
    `--no-approval` skips the token, not the hashing — every declared file is
    still re-hashed as it is copied.
 5. **A passing gate has a shelf life.** Each gate records the SHA-256 of the
@@ -306,7 +310,9 @@ keeping the stdout contract clean.
    an unverified gate deliberately, a person passes `--allow-unverified` to
    *both* `cli.py approve` and `cli.py pipeline`; the choice is bound into the
    token so it cannot be added after the fact, and the override is recorded in
-   `results/.promotions.jsonl`.
+   `results/.promotions.jsonl`. A PASS gate that carries no input or skill
+   digests is refused the same way, with `--allow-unbound` as its deliberate
+   override.
 8. **Debug with one switch.** `--debug` (or `CHELATE_DEBUG=1`, inherited by
    every skill subprocess) prints the resolved command, return code and the
    adapter's stderr tail.

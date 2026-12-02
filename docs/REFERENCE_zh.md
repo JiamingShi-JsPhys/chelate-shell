@@ -47,7 +47,7 @@ chelate-shell/
 │   ├── registry.py                   # 扫描 skills/ 并注册进路由表
 │   ├── router.py                     # 确定性调度器（解析 manifest 生成流水线）
 │   ├── runtime.py                    # 五调用 Runtime API（policy / 失败即关的 broker）
-│   ├── sandbox.py                    # 依赖隔离与 120 秒超时熔断
+│   ├── sandbox.py                    # 依赖隔离与 600 秒超时熔断
 │   ├── security_shield.py            # 提示注入文本扫描 + AST 危险调用扫描
 │   ├── skillkit.py                   # 技能脚手架 + manifest/SKILL.md/README/CHANGELOG 一致性检查
 │   ├── snapshot.py                   # 内容寻址的输入快照（防 TOCTOU）

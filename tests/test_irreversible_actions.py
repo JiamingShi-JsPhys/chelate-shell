@@ -341,6 +341,9 @@ def test_sandboxed_skill_receives_the_workspace_not_the_repo(tmp_path,
 def test_cli_approve_issues_a_token_the_pipeline_accepts(workspace):
     # A subprocess has no TTY, so this stands in for the supervised-script
     # path: CHELATE_HUMAN=1 is the declared hatch, and it is what CI uses.
+    # `approve` refuses a manifest that could never publish, so give it a
+    # real output first.
+    (workspace / "process" / "report.md").write_text("result\n", encoding="utf-8")
     env = dict(os.environ, **{approval._HUMAN_ENV: "1"})
     proc = subprocess.run(
         [sys.executable, "cli.py", "approve", "--root", str(workspace),
@@ -374,6 +377,10 @@ def test_the_cli_exits_non_zero_when_the_promotion_is_withheld(workspace):
 
 
 def test_cli_approve_refuses_a_subprocess_without_the_hatch(workspace):
+    # `approve` validates the manifest before it reaches the human channel;
+    # a real output keeps the refusal about the missing human, not an empty
+    # publish set.
+    (workspace / "process" / "report.md").write_text("result\n", encoding="utf-8")
     env = {k: v for k, v in os.environ.items()
            if k != approval._HUMAN_ENV}
     proc = subprocess.run(

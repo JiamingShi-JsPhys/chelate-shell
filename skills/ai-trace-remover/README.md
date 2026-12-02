@@ -1,6 +1,6 @@
 # ai-trace-remover
 
-Template-sentence removal and a 0-100 AI-likeness score, with a clean-room English lexicon plus the full Chinese lexicon and scoring rubric.
+Template-sentence flagging and a 0-100 AI-likeness score, with a clean-room English lexicon plus the full Chinese lexicon and scoring rubric. It reports findings; it does not rewrite the text.
 
 Part of [Chelate Shell](../../README.md) (MIT). The AI-facing instructions
 live in [SKILL.md](SKILL.md); the Router contract lives in

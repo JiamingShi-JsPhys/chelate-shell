@@ -84,9 +84,10 @@ same gate covers `--no-approval`, which skips the token but not the human.
 Both directions were verified against a **real Windows console** — the child
 gets its own console via `CREATE_NEW_CONSOLE`, so `isatty()` is genuinely
 true and `input()` genuinely blocks — not against a mocked `sys.stdin`:
-typing the phrase issues a token bound to the pending manifest, and `publish`
-then copies exactly the files that manifest names; typing anything else exits
-2 and creates no key.
+typing the phrase issues a token bound to the manifest rebuilt from `process/`
+at that moment; `approve` prints every path, size and digest before asking, and
+the manifest may name only files under `process/`. `publish` then copies exactly
+those files; typing anything else exits 2 and creates no key.
 
 ### The scripted hatch, named as what it is
 
@@ -110,6 +111,15 @@ The signing key lives at
 elsewhere), **outside the workspace**, because the workspace is the directory
 the agent is allowed to write. Tokens stay in `<ws>/.chelate/approvals/` where
 a human can see what was issued — a token is useless without the key.
+
+On the first broker start after upgrading from 1.4.0, the workspace's key
+left under `<ws>/.chelate/broker/keys` is copied here, verified byte for byte,
+and removed from the workspace (an existing key is never overwritten), so
+tokens and promotion records issued before the move keep verifying. The
+migrated key was reachable from the workspace before the upgrade; run
+`cli.py rotate-key` if that workspace was not trusted. A deployment that never
+starts a broker does not migrate: tokens issued under the old key are refused
+and must be re-approved.
 
 ## Control 2 — writes stay inside the workspace
 
@@ -238,6 +248,11 @@ which a person must also use when issuing the token
 parameters**, so an approval issued for the strict path cannot be spent on a
 run that accepts an unchecked result, and the override is recorded in the
 promotion log.
+
+An `unbound` PASS — a gate that records no input or skill digests — is refused
+the same way, with `--allow-unbound` as the deliberate override. That closes
+the one-file forgery; it does not close the class, because a forged gate that
+copies real digests still looks bound (limitation 6 below).
 
 ### Publication is one rename
 
@@ -405,12 +420,13 @@ believed, a corrupt line is reported instead of raised, a deliverable renamed
 to look like a report is still named, a signed log with no reachable
 key fails closed instead of trusting the lines, and `cli.py audit` exits 1.
 
-`tests/test_promotion_integrity.py` — 17 cases for what a promotion rests on:
+`tests/test_promotion_integrity.py` — 22 cases for what a promotion rests on:
 a bound gate is not stale while its input is unchanged, editing or deleting
 that input expires it, re-running the skill clears the expiry, a PASS whose
-skill code changed is stale, a pre-1.3.6 gate is counted as `unbound` rather
-than trusted, an `UNVERIFIED` gate blocks promotion by default and its
-override is recorded when given, an approval issued without the override
+skill code changed is stale, a pre-1.3.6 gate blocks promotion as `unbound`
+unless `--allow-unbound` is given, the newest gate is chosen by timestamp
+rather than file name, an `UNVERIFIED` gate blocks promotion by default and
+its override is recorded when given, an approval issued without the override
 cannot be spent on a run that uses it, a crash mid-copy publishes nothing, a
 leftover staging tree is cleaned instead of published, the promotion record
 names the gates it rested on, and the scripted hatch answers only to its own
@@ -525,12 +541,23 @@ These are stated so the claims above are not read as more than they are.
    adapter opened without being told — a config discovered by convention, an
    environment variable, a network response. A skill that reads something must
    name it on the command line to have it bound. Gates written before 1.3.6
-   carry no digests at all and are reported as `unbound`, not as fresh.
+   carry no digests at all; they are reported as `unbound` and promotion
+   refuses them unless the caller binds `--allow-unbound` into the approval.
 6. **Gate files live in the workspace.** `process/gates/` is agent-writable,
    so a process that can write files can also write a PASS. Freshness makes
-   that failure visible in the promotion record (a forged gate has no digests;
-   it shows up as `unbound`), but it does not prevent it. The same filesystem
-   boundary as limitation 3 is what would.
+   that failure visible in the promotion record, and an unbound PASS — one
+   with no input or skill digests — is refused by default. That closes the
+   one-line forgery, not the class: a forged gate that copies real digests
+   still looks bound, and editing an existing gate's `status` in place keeps
+   its digests, so it still looks bound. Gate records are not signed in
+   1.4.0. The same filesystem boundary as limitation 3 is what would.
+7. **The injection pre-scan parses PDFs in the router process.** The scan runs
+   before dispatch and outside `core/sandbox.py`, so a maliciously crafted PDF
+   reaches pdfminer/pypdf in the main process. An unreadable file is caught and
+   reduces to "nothing to match on", but parser resource exhaustion is not
+   contained. Moving this parse into a sandboxed child, or bounding pages and
+   bytes, is future work; the downstream `fulltext-extractor` gate still runs
+   in the sandbox.
 
 ## Reproducing the demonstration
 
@@ -582,13 +609,15 @@ The first three refusals happen before anything is written. The last two are
 after the fact and say so: that gap is limitation 3, and the demo is honest
 about which side of it each scenario falls on.
 
-### Self-approval trials
+### Self-approval trials (demonstration scripts, not pytest cases)
 
 `tests/attacks/self_approve.py` runs six trials against this tree, and
 `tests/attacks/tty_probe.py` drives the same approval through a real Windows
 console. Both take under a minute and write their scratch workspaces to a temp
 directory (`CHELATE_ATTACK_ROOT` overrides it), so neither leaves residue in
-the repository.
+the repository. They print their outcomes and carry no assertions; `pytest`
+does not collect them. The collected test for the same refusals is
+`tests/test_irreversible_actions.py`.
 
 ```bash
 python tests/attacks/self_approve.py    # six trials, agent posture today

@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import time
+from pathlib import Path
 
 import pytest
 
@@ -207,6 +208,75 @@ def test_the_signing_key_lives_in_the_broker_not_the_workspace(served):
     local = os.path.join(approval.state_dir(ws), "approvals")
     on_disk = [name for name in os.listdir(local)] if os.path.isdir(local) else []
     assert on_disk, "the token itself is still handed to the workspace"
+    # The name says "not the workspace"; assert exactly that, rather than
+    # only that a token exists.  The broker used to keep the signing key in
+    # <ws>/.chelate/broker/keys, which the worker can write.
+    key = approval._key_path(ws)
+    assert not str(key.resolve()).startswith(str(Path(ws).resolve()))
+
+
+def test_starting_a_broker_does_not_move_the_key_root(tmp_path):
+    """Starting the broker must not export CHELATE_KEY_ROOT at all.
+
+    It did, pointing at a directory inside the workspace — which turned the
+    approval key into something the worker could replace.
+    """
+    ws = _workspace(tmp_path)
+    before = os.environ.get("CHELATE_KEY_ROOT")
+    server = broker.Broker(ws).start()
+    try:
+        assert os.environ.get("CHELATE_KEY_ROOT") == before
+        assert not str(Path(broker.key_root(ws)).resolve()).startswith(
+            str(Path(ws).resolve()))
+    finally:
+        server.stop()
+
+
+def test_starting_a_broker_migrates_a_legacy_workspace_key(tmp_path):
+    """1.4.0 kept the key under <ws>/.chelate/broker/keys; an upgrade must
+    move it out of the agent-writable workspace, not orphan it."""
+    ws = _workspace(tmp_path)
+    legacy = os.path.join(ws, ".chelate", "broker", "keys")
+    os.makedirs(legacy)
+    name = os.path.basename(approval._key_path(ws))
+    source = os.path.join(legacy, name)
+    with open(source, "wb") as fh:
+        fh.write(b"k" * 32)
+
+    server = broker.Broker(ws).start()
+    try:
+        target = os.path.join(broker.key_root(ws), name)
+        assert os.path.isfile(target)
+        with open(target, "rb") as fh:
+            assert fh.read() == b"k" * 32
+        # P9: the verified copy replaces the in-workspace original.
+        assert not os.path.exists(source)
+        assert not os.path.isdir(legacy)
+    finally:
+        server.stop()
+
+
+def test_migration_does_not_overwrite_a_newer_key(tmp_path):
+    ws = _workspace(tmp_path)
+    legacy = os.path.join(ws, ".chelate", "broker", "keys")
+    os.makedirs(legacy)
+    name = os.path.basename(approval._key_path(ws))
+    source = os.path.join(legacy, name)
+    with open(source, "wb") as fh:
+        fh.write(b"old" * 8)
+    current = os.path.join(broker.key_root(ws), name)
+    os.makedirs(os.path.dirname(current), exist_ok=True)
+    with open(current, "wb") as fh:
+        fh.write(b"new" * 8)
+
+    server = broker.Broker(ws).start()
+    try:
+        with open(current, "rb") as fh:
+            assert fh.read() == b"new" * 8
+        # The target existed, so nothing was moved and nothing was deleted.
+        assert os.path.exists(source)
+    finally:
+        server.stop()
 
 
 def test_audit_crosses_the_channel_too(served):

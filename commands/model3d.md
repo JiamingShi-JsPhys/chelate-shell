@@ -11,7 +11,7 @@ metadata:
 
 Generates a Wavefront `.obj` mesh from a JSON spec, audits/normalises an
 existing `.obj`, or merges several meshes. Pure standard library (no mesh
-library), and runs inside an isolated sandbox process with a 120-second
+library), and runs inside an isolated sandbox process with a 600-second
 circuit-breaker (timeouts degrade to `UNVERIFIED`, never `FAIL`).
 
 ## Usage

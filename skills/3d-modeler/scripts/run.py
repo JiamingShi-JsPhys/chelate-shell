@@ -4,7 +4,7 @@ Pure-Python OBJ generation / merge / audit lives in scripts/engine.py; this
 adapter only wires the uniform CLI contract (--root/--action) onto it and
 delegates through lib.chelate_core.adapter. The manifest declares
 `sandbox_required: true`, so the Router isolates this skill in a real
-subprocess with a 120-second circuit-breaker (timeouts -> UNVERIFIED).
+subprocess with a 600-second circuit-breaker (timeouts -> UNVERIFIED).
 """
 from __future__ import annotations
 

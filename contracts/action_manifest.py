@@ -168,6 +168,18 @@ class ActionManifest:
                     found.append(f"{label}[{index}]: {why}")
                 if not _is_sha256(digest):
                     found.append(f"{label}[{index}]: sha256 is not 64 hex characters")
+                if label == "output" and path:
+                    # The publish set is the process tree and nothing else.
+                    # Without this, a manifest written into the agent-writable
+                    # pending file could name any workspace file and have it
+                    # copied into results/ under a human approval the person
+                    # never saw the file list for.
+                    normalized = path.replace("\\", "/")
+                    if not normalized.startswith("process/"):
+                        found.append(
+                            f"output[{index}]: {path!r} is outside process/; "
+                            f"a publish manifest may name only files under "
+                            f"the process tree")
 
         if self.expires_at:
             instant = _parse_instant(self.expires_at)

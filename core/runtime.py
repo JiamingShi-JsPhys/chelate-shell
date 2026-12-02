@@ -195,6 +195,7 @@ class PolicyRuntime(Runtime):
                 root, router._ts(),
                 {"source": "submit", "nonce": token.get("nonce")},
                 allow_unverified=bool((params or {}).get("allow_unverified")),
+                allow_unbound=bool((params or {}).get("allow_unbound")),
                 files=man.outputs, manifest_sha256=man.digest())
         except router.PromotionLocked as exc:
             raise RuntimeRefused(f"promotion withheld: {exc}")

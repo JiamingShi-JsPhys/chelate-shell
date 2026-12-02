@@ -1,4 +1,4 @@
-"""Chelate Shell sandbox — true process-level isolation.
+"""Chelate Shell sandbox — process-level crash isolation.
 
 Caller: core/router.py for skills whose manifest declares
         ``sandbox_required: true`` (the heavy skills: rdkit,
@@ -14,13 +14,14 @@ Design (v1.2.0):
     * Every sandboxed skill runs in its own ``multiprocessing.Process``
       so a crash (segfault, OOM, recursive C call) cannot take the main
       pipeline down with it.
-    * A 120-second circuit-breaker: when the child does not finish within
-      ``DEFAULT_TIMEOUT_SECONDS`` the parent calls ``terminate()`` on
-      Windows (a hard taskkill equivalent via the ``multiprocessing``
-      API) and returns a structured ``UNVERIFIED`` result with a
-      timeout reason, rather than letting a hung heavy dependency
-      (rdkit on a pathological input, scikit-learn on a near-singular matrix)
-      stall the whole pipeline indefinitely.
+    * A circuit-breaker: when the child does not finish within the caller's
+      ``timeout`` it calls ``terminate()`` on Windows (a hard taskkill
+      equivalent via the ``multiprocessing`` API) and returns a structured
+      ``UNVERIFIED`` result with a timeout reason, rather than letting a hung
+      heavy dependency (rdkit on a pathological input, scikit-learn on a
+      near-singular matrix) stall the whole pipeline indefinitely.  The
+      module default is ``DEFAULT_TIMEOUT_SECONDS`` (120 s); the router
+      passes 600 s.
     * Windows spawn safety: the child target is a *top-level* module
       function (``_child_target``) — never a closure or lambda — so the
       child process can be unpickled under the Windows ``spawn``
@@ -365,8 +366,9 @@ def run_skill_sandboxed(rec, root: str, action: str, extra_args: List[str],
     """Sandboxed replacement for router.run_skill's subprocess call.
 
     Builds the same command as the v1.1.x path but executes it inside a
-    ``multiprocessing.Process`` with a 120-second circuit-breaker.
-    Intended for skills with ``sandbox_required: true``.
+    ``multiprocessing.Process`` with the caller's timeout (the router passes
+    600 s; the module default is 120 s). Intended for skills with
+    ``sandbox_required: true``.
     """
     from core.router import _REPO_ROOT  # local import to avoid a cycle
     cmd = [sys.executable, rec.run_path, "--root", root, "--action", action]

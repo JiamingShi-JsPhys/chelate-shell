@@ -27,8 +27,16 @@ def _workspace(tmp_path: Path) -> Path:
     ws = tmp_path / "ws"
     (ws / "process" / "gates").mkdir(parents=True)
     (ws / "process" / "profile.json").write_text('{"rows": 3}', encoding="utf-8")
-    (ws / "process" / "gates" / "data-profiler.json").write_text(
-        '{"status": "PASS"}', encoding="utf-8")
+    (ws / "process" / "gates" / "data-profiler_20260101T000000Z.json").write_text(
+        json.dumps({
+            "skill": "data-profiler", "status": "PASS",
+            "evidence_level": "EXACT", "reason": "stub",
+            "timestamp": "2026-01-01T00:00:00Z",
+            # A real gate carries the writer's contract; without it a PASS
+            # is unbound and promotion refuses it by design.
+            "provenance": {"gate_contract": 2, "skill_version": "test",
+                           "skill_digest": ""},
+        }), encoding="utf-8")
     return ws
 
 
@@ -164,7 +172,7 @@ def test_a_missing_key_fails_closed_instead_of_trusting_entries(
     report = router.audit_results(str(ws))
     assert report["ok"] is False
     assert report["unapproved"] == [
-        f"results/promoted_{STAMP}/gates/data-profiler.json",
+        f"results/promoted_{STAMP}/gates/data-profiler_20260101T000000Z.json",
         f"results/promoted_{STAMP}/profile.json"]
     tampered = report["tampered"]
     assert isinstance(tampered, list) and any("signature" in item

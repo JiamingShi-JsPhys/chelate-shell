@@ -15,5 +15,5 @@
   "dependencies": [],
   "sandbox_required": false,
   "entrypoint": "run.py",
-  "description": "AI-likeness audit: removes template sentences and scores manuscripts 0-100 with a clean-room English lexicon plus the full Chinese lexicon and scoring rubric."
+  "description": "AI-likeness audit: scores manuscripts 0-100 with a clean-room English lexicon plus the full Chinese lexicon and scoring rubric, and flags template sentences; rewriting is left to the agent."
 }

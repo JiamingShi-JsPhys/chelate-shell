@@ -55,6 +55,20 @@ def test_manifest_refuses_parent_escape(workspace):
     assert any("escapes" in p for p in manifest.problems())
 
 
+def test_manifest_refuses_an_output_outside_process(workspace):
+    """A publish manifest names the process tree and nothing else."""
+    manifest = _manifest(workspace, outputs=[
+        {"path": "material/initial/secret.txt", "sha256": "a" * 64}])
+    assert any("outside process/" in p for p in manifest.problems())
+
+
+def test_manifest_refuses_bare_process_as_an_output(workspace):
+    """`process` is a directory, not a file a promotion can copy."""
+    manifest = _manifest(workspace, outputs=[
+        {"path": "process", "sha256": "a" * 64}])
+    assert any("outside process/" in p for p in manifest.problems())
+
+
 def test_manifest_refuses_bad_digest(workspace):
     manifest = _manifest(workspace, outputs=[{"path": "x.md", "sha256": "abc"}])
     assert any("sha256" in p for p in manifest.problems())
@@ -294,3 +308,15 @@ def test_promotion_refuses_a_device_name_even_without_validation(tmp_path):
     with pytest.raises(router.PromotionLocked):
         router.promote(str(ws), "20260101T000000Z", files=[
             {"path": "process/NUL", "sha256": "0" * 64}])
+
+
+def test_promotion_refuses_a_declared_output_outside_process(tmp_path):
+    """The promotion boundary enforces process-only even if validation is
+    bypassed: it is the code that opens and copies the file."""
+    import hashlib
+    ws = _ready_workspace(tmp_path)
+    (ws / "secret.txt").write_text("not for results/\n", encoding="utf-8")
+    digest = hashlib.sha256((ws / "secret.txt").read_bytes()).hexdigest()
+    with pytest.raises(router.PromotionLocked):
+        router.promote(str(ws), "20260101T000000Z", files=[
+            {"path": "secret.txt", "sha256": digest}])

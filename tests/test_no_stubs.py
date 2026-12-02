@@ -14,6 +14,7 @@ no-stub checks (no TODO/FIXME/NotImplementedError/bare-ellipsis bodies).
 """
 from __future__ import annotations
 
+import ast
 import re
 
 import pytest
@@ -144,11 +145,22 @@ def test_new_skill_adapter_is_thin(skill):
     assert ("from lib.chelate_core import" in code
             or "from core." in code), \
         f"{skill}/run.py does not import lib/chelate_core or core.*"
-    # and it must not re-implement heavy logic locally
-    for marker in ("import sympy", "import pandas", "import pdfminer",
-                   "import arxiv", "import bibtexparser", "import requests"):
-        assert marker not in code, \
-            f"{skill}/run.py imports {marker} directly — move it to lib/"
+    # and it must not re-implement heavy logic locally.  Parse the imports
+    # rather than matching substrings: `from sympy import symbols` is the
+    # same violation as `import sympy`, and a string grep misses it.  A
+    # relative import puts its target in `names`, not in `module`.
+    forbidden = {"sympy", "pandas", "pdfminer", "arxiv", "bibtexparser",
+                 "requests"}
+    for node in ast.walk(ast.parse(code)):
+        names = []
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            names = ([node.module] if node.module else []) + \
+                    [alias.name for alias in node.names]
+        for name in names:
+            assert name.split(".")[0] not in forbidden, \
+                f"{skill}/run.py imports {name} directly — move it to lib/"
 
 
 @pytest.mark.parametrize("skill", NEW_SKILLS)

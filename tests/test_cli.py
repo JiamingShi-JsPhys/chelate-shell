@@ -21,6 +21,54 @@ def test_pipeline_without_inputs_defaults_to_empty():
     assert args.inputs == []
 
 
+def test_approve_refuses_an_invalid_manifest_before_signing(tmp_path, capsys):
+    """A manifest that could never publish must be refused at approval time,
+    not later in `publish`."""
+    ws = tmp_path / "ws"
+    (ws / "process").mkdir(parents=True)
+    args = cli.build_parser().parse_args(
+        ["approve", "--root", str(ws), "--mode", "a"])
+
+    assert cli.cmd_approve(args) == 2
+    err = capsys.readouterr().err
+    assert "invalid manifest" in err
+    assert "no outputs" in err
+
+
+def test_approve_rebuilds_a_poisoned_pending_manifest(tmp_path):
+    """The pending file is agent-writable; approval must not trust its list.
+
+    An Agent can pre-write `.chelate/pending/manifest.json` naming any
+    workspace file.  `approve` rebuilds from process/ and shows that list,
+    so the approval binds what the person actually saw.
+    """
+    from core import approval
+    ws = tmp_path / "ws"
+    (ws / "process").mkdir(parents=True)
+    (ws / "process" / "report.md").write_text("result\n", encoding="utf-8")
+    (ws / "secret.txt").write_text("not for results/\n", encoding="utf-8")
+    params = approval.pipeline_params("a", "", [], [])
+    pending = ws / ".chelate" / "pending" / "manifest.json"
+    pending.parent.mkdir(parents=True)
+    pending.write_text(json.dumps({
+        "manifest": {
+            "action": "publish_artifact_set",
+            "workspace": str(ws),
+            "outputs": [{"path": "secret.txt", "sha256": "a" * 64}],
+            "nonce": "0" * 32,
+        },
+        "params": params,
+        "manifest_sha256": "b" * 64,
+    }), encoding="utf-8")
+
+    manifest, digest = cli._manifest_for_approval(str(ws), params)
+
+    assert [item["path"] for item in manifest.outputs] == ["process/report.md"]
+    assert manifest.digest() == digest
+    stored = json.loads(pending.read_text(encoding="utf-8"))
+    assert stored["manifest"] == manifest.to_dict()
+
+
 def test_missing_input_fails_fast_before_running(tmp_path, monkeypatch,
                                                  capsys):
     def boom(*a, **k):

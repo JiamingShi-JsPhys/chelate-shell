@@ -62,16 +62,8 @@ def local_root() -> Path:
 
 def cache_path() -> Path:
     """Where the last answer is kept, next to the approval keys."""
-    root = os.environ.get("CHELATE_KEY_ROOT")
-    if root:
-        base = Path(root).parent
-    elif os.name == "nt":
-        base = Path(os.environ.get("LOCALAPPDATA")
-                    or str(Path.home() / "AppData" / "Local")) / "chelate"
-    else:
-        base = Path(os.environ.get("XDG_DATA_HOME")
-                    or str(Path.home() / ".local" / "share")) / "chelate"
-    return base / "update-check.json"
+    from core import approval
+    return approval._key_root().parent / "update-check.json"
 
 
 def _read_published() -> Dict[str, bytes]:

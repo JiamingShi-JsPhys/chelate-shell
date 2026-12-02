@@ -49,7 +49,7 @@ chelate-shell/
 │   ├── recipes.py                    # serial recipe loading, validation, graph, run
 │   ├── registry.py                   # scans skills/ into a routing table
 │   ├── router.py                     # dispatcher: manifest-driven pipeline
-│   ├── sandbox.py                    # dependency resolution / 120-second circuit-breaker
+│   ├── sandbox.py                    # dependency resolution / 600-second circuit-breaker
 │   ├── runtime.py                    # the five-call Runtime API (policy / fail-closed broker)
 │   ├── security_shield.py            # anti-injection text scan + AST dangerous-call scan
 │   ├── skillkit.py                   # skill scaffolding + manifest/SKILL.md/README/CHANGELOG lint

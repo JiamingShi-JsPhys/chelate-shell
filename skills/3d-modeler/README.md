@@ -2,7 +2,7 @@
 
 Domain-extension skill for Chelate Shell. Generates, merges, and audits
 **pure-Python OBJ 3D meshes** — no third-party mesh library required. Runs
-sandboxed with a 120-second circuit-breaker.
+sandboxed with a 600-second circuit-breaker.
 
 Part of [Chelate Shell](../../README.md) (MIT). The AI-facing instructions
 live in [SKILL.md](SKILL.md); the Router contract lives in

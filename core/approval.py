@@ -78,6 +78,7 @@ DEFAULT_TTL_SECONDS = 900  # 15 minutes: long enough for a pipeline, short
 _TOKEN_VERSION = 1
 _STATE_DIR = ".chelate"
 _APPROVALS_DIR = "approvals"
+_KEY_ROOT_WARNED = False
 _HUMAN_ENV = "CHELATE_UNSAFE_AUTO_APPROVE"
 UNSAFE_AUTO_ENV = _HUMAN_ENV
 _LEGACY_UNSAFE_ENV = "CHELATE_HUMAN"
@@ -186,12 +187,22 @@ def _approvals_dir(workspace: str) -> Path:
 def _key_root() -> Path:
     """Per-user data directory, outside any workspace the agent can write.
 
-    ``CHELATE_KEY_ROOT`` overrides it, which is how the test suite stays
-    hermetic instead of littering the user's real key directory.
+    ``CHELATE_KEY_ROOT`` exists for the test suite, which redirects keys to a
+    temporary directory.  It is honoured only together with
+    ``CHELATE_TESTING=1``: without that pairing an agent could point the
+    pipeline at a key root it controls and mint its own approval, which is
+    the channel this directory exists to close.  A lone override is ignored
+    and reported once.
     """
+    global _KEY_ROOT_WARNED
     override = os.environ.get("CHELATE_KEY_ROOT")
     if override:
-        return Path(override)
+        if os.environ.get("CHELATE_TESTING") == "1":
+            return Path(override)
+        if not _KEY_ROOT_WARNED:
+            print("chelate: ignoring CHELATE_KEY_ROOT (test-only override; "
+                  "set CHELATE_TESTING=1 with it to use it)", file=sys.stderr)
+            _KEY_ROOT_WARNED = True
     if os.name == "nt":
         base = os.environ.get("LOCALAPPDATA") or \
             str(Path.home() / "AppData" / "Local")
@@ -366,17 +377,20 @@ def params_digest(params: Dict[str, Any]) -> str:
 def pipeline_params(mode: str, input_kind: str,
                     inputs: Optional[Iterable[str]],
                     selected: Optional[Iterable[str]],
-                    allow_unverified: bool = False) -> Dict[str, Any]:
+                    allow_unverified: bool = False,
+                    allow_unbound: bool = False) -> Dict[str, Any]:
     """Parameters a ``promote`` approval is bound to.
 
     Deliberately includes the content hash of every input: an approval issued
     for a draft cannot be spent on a different file that happens to have the
     same name.
 
-    ``allow_unverified`` is part of the binding on purpose.  Accepting an
-    unverified gate is a decision a person makes, not a switch a caller flips
-    after the token was issued: a token minted for the strict path cannot be
-    spent on a run that would carry an unchecked result into ``results/``.
+    ``allow_unverified`` and ``allow_unbound`` are part of the binding on
+    purpose.  Accepting an unverified gate, or one that never recorded the
+    bytes it judged, is a decision a person makes, not a switch a caller
+    flips after the token was issued: a token minted for the strict path
+    cannot be spent on a run that would carry an unchecked result into
+    ``results/``.
     """
     files = []
     for path in sorted(str(p) for p in (inputs or [])):
@@ -391,6 +405,7 @@ def pipeline_params(mode: str, input_kind: str,
         "selected": sorted(str(s) for s in (selected or [])),
         "inputs": files,
         "allow_unverified": bool(allow_unverified),
+        "allow_unbound": bool(allow_unbound),
     }
 
 

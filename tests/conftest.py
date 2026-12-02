@@ -159,7 +159,11 @@ def _hermetic_approval_keys(tmp_path_factory):
     """
     root = tmp_path_factory.mktemp("chelate-keys")
     previous = os.environ.get("CHELATE_KEY_ROOT")
+    previous_testing = os.environ.get("CHELATE_TESTING")
     os.environ["CHELATE_KEY_ROOT"] = str(root)
+    # The override is honoured only alongside this marker: a lone
+    # CHELATE_KEY_ROOT is a self-signing channel, not a test convenience.
+    os.environ["CHELATE_TESTING"] = "1"
     # The update notice would otherwise reach for github.com from every CLI
     # subprocess a test starts; a test suite is not a place to ask the network.
     previous_off = os.environ.get("CHELATE_UPDATE_OFF")
@@ -169,6 +173,10 @@ def _hermetic_approval_keys(tmp_path_factory):
         os.environ.pop("CHELATE_KEY_ROOT", None)
     else:
         os.environ["CHELATE_KEY_ROOT"] = previous
+    if previous_testing is None:
+        os.environ.pop("CHELATE_TESTING", None)
+    else:
+        os.environ["CHELATE_TESTING"] = previous_testing
     if previous_off is None:
         os.environ.pop("CHELATE_UPDATE_OFF", None)
     else:

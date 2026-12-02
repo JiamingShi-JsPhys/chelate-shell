@@ -55,7 +55,7 @@ The nomination lands on the property the [security boundary](#security-boundary)
 
 Skill repositories are full of single-purpose tools: check a formula, track a video, tidy up files. On a long task an agent still has to work out which one to call, in what order, and where the output goes, and loose stateless calls leave context pollution, muddled file versions and confident nonsense behind. Chelate Shell deals with that in two ways, in one repository.
 
-- **The 25 skills implement their algorithms in code.** `formula-validator` runs five check layers over SymPy and cross-checks units with pint; `quantitative-validator` balances chemical equations through RDKit; `longitudinal-analysis` calls lme4 and lavaan in R; `video-tracker` performs CSRT tracking in OpenCV and computes an FFT of the trajectory; `ml-auditor` checks labelled datasets for leakage and label errors with scikit-learn; `sci-visualizer` renders publication-grade charts; `fulltext-extractor` pulls page ranges out of PDFs; `latex-exporter` assembles the Markdown reports into a compilable `.tex` using the standard library only.
+- **The 25 skills implement their algorithms in code.** `formula-validator` runs five check layers over SymPy and cross-checks units with pint; `quantitative-validator` verifies atom conservation in supplied chemical equations, with an optional RDKit periodic-table cross-check; `longitudinal-analysis` calls lme4 and lavaan in R; `video-tracker` performs CSRT tracking in OpenCV and computes an FFT of the trajectory; `ml-auditor` checks labelled datasets for leakage and label errors with scikit-learn; `sci-visualizer` renders publication-grade charts; `fulltext-extractor` pulls page ranges out of PDFs; `latex-exporter` assembles the Markdown reports into a compilable `.tex` using the standard library only.
 - **The orchestrator does the part a single skill cannot.** `core/router.py` breaks the task down, enforces the four-zone workspace and routes in a fixed stage order, so the same input produces the same plan. Every call writes a typed gate, the first `FAIL` stops the pipeline, and a missing dependency is reported as `UNVERIFIED` rather than silently skipped.
 - **The irreversible step needs a person.** Promoting `process/` into `results/` requires an approval a human issued for that exact manifest. The signing key lives outside the workspace, so an agent cannot mint one. Without it the run still finishes, writes nothing to `results/` and exits non-zero.
 
@@ -129,20 +129,20 @@ Say what you need after the name; the skill picks the action and writes a gate r
 | Command | Does |
 |---|---|
 | `/chelate-shell:figure` | Chart a CSV or JSON dataset (bar / line / scatter / box) into `process/figures/`, as a vector PDF and a raster PNG |
-| `/chelate-shell:model3d` | Generate a Wavefront `.obj` from a JSON spec, or audit and merge an existing mesh, into `process/models/` |
+| `/chelate-shell:model3d` | Audit or merge an existing mesh (supported), or generate a Wavefront `.obj` from a JSON spec (experimental), into `process/models/` |
 
 ```text
 /chelate-shell:figure data.csv — scatter of voltage against time
 /chelate-shell:model3d spec.json
 ```
 
-Both run inside the sandbox with a 120-second fuse: bad input degrades to `UNVERIFIED` instead of wedging the pipeline.
+Both run inside the sandbox with a 600-second fuse: bad input degrades to `UNVERIFIED` instead of wedging the pipeline.
 
 ### Two subagents registered with the plugin
 
 | Subagent | Use it for | Skills it may call |
 |---|---|---|
-| `spatial_agent` | 3D work: image to 3D, video to 3D, scene composition, mesh QA | 3d-modeler, sci-visualizer, security-guard |
+| `spatial_agent` | 3D work: OBJ mesh generation from a JSON spec, scene composition, mesh QA | 3d-modeler, sci-visualizer, security-guard |
 | `visual_agent` | Publication visuals: 2D charts, diagrams, gif frames, figure QA, LaTeX export | sci-visualizer, latex-exporter, security-guard |
 
 The host routes matching work to them automatically, or you can name one. Each is constrained by a skill whitelist, a writable-path whitelist (`assets/`, `process/`, `results/`) and a step budget, so it cannot wander outside its role.
@@ -225,7 +225,7 @@ python cli.py approve  --root <ws> --mode a     # type the confirmation phrase
 python cli.py publish  --root <ws>              # publish exactly those bytes
 ```
 
-The approval is bound to the action, the resolved workspace, the mode and selected skills, the SHA-256 of every input file, the manifest digest and a 15-minute expiry. The signing key lives outside the workspace, so an agent cannot mint one. Without it the run still completes, the attempt stays visible in `process/`, and the process exits non-zero with nothing written to `results/`.
+The approval is bound to the action, the resolved workspace, the mode and selected skills, the SHA-256 of every input file, the manifest digest and a 15-minute expiry. `approve` rebuilds the publish set from `process/` at that moment, prints every path, size and digest before asking, and refuses any manifest that names a file outside `process/`. The signing key lives outside the workspace, so an agent cannot mint one. Without it the run still completes, the attempt stays visible in `process/`, and the process exits non-zero with nothing written to `results/`.
 
 The gate guards `promote()`, not the directory: an agent holding a file-writing tool can still copy its own file into `results/`, and in a measured session one did. So every promotion is recorded in `results/.promotions.jsonl` (the token that authorised it, the hash of every file it copied), and `python cli.py audit --root <ws>` names every file in `results/` that no promotion accounts for, exiting 1; each pipeline report carries the same `results_audit`.
 
@@ -302,7 +302,8 @@ This pipeline writes files and runs external commands, so the boundaries are in 
 
 - **The one irreversible step needs a person.** Promotion needs a token bound to the plan: action, workspace, mode/selection, the hash of every input file, a 15-minute expiry, an HMAC-SHA256 signature, spent atomically (`O_CREAT|O_EXCL`) so it cannot be replayed. The key lives in `%LOCALAPPDATA%\chelate\keys\` (or `$XDG_DATA_HOME`), never in the workspace.
 - **The issuing side is out of reach too.** Issuing requires an interactive terminal and a **typed** `approve promote`; EOF, a pipe or any other answer is a refusal. `CHELATE_UNSAFE_AUTO_APPROVE=1` is the CI hatch, named after its actual strength: it is an environment variable, so anything that can set one, an agent included, can set it. It records a declaration that nobody is watching, not a human approval, and the promotion log says `scripted-run`.
-- **A check expires when what it checked changes.** Every gate records the SHA-256 of the files it was handed and a digest of the skill's own code. Edit or delete one of them afterwards and the gate is stale: promotion is refused, naming the file, until that skill is re-run. An `UNVERIFIED` gate, a check that could not be made, no longer carries anything into `results/` unless a person bound `--allow-unverified` into the token.
+- **A check expires when what it checked changes.** Every gate records the SHA-256 of the files it was handed and a digest of the skill's own code. Edit or delete one of them afterwards and the gate is stale: promotion is refused, naming the file, until that skill is re-run. An `UNVERIFIED` gate, a check that could not be made, no longer carries anything into `results/` unless a person bound `--allow-unverified` into the token. A PASS that records no digests at all is refused as `unbound`, with `--allow-unbound` as its deliberate override.
+- **Gate files are workspace-writable and unsigned in 1.4.0.** `process/gates/*.json` sits in the agent-writable zone. An unbound PASS is refused and a changed input expires a bound gate, but a same-user process can keep an existing gate's digests and edit its `status`. Gate signing needs a writer under a separate identity — the same OS boundary the broker is planned to reach — and this release does not claim it.
 - **Publication is one rename.** The copy is staged and renamed onto `results/`, so an interrupted promotion leaves nothing half-published. A symlink pointing out of the workspace, or a hardlink, is refused at that boundary instead of being copied.
 - **The run reads frozen inputs.** Declared inputs are copied into `.chelate/snapshots/<content-id>/` before dispatch and the skills are handed those paths, so a file edited mid-run cannot change what a check saw. Inputs above 256 MiB are dispatched from their original path and reported as such.
 - **What was issued can be withdrawn.** `cli.py revoke` deletes unspent approvals; `cli.py rotate-key` replaces the signing key and invalidates every token issued under it, while old promotion records keep verifying.

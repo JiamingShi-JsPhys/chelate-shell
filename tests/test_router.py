@@ -397,7 +397,11 @@ def _write_gate(workspace, skill, status, stamp):
     path = gates / f"{skill}_{stamp}.json"
     path.write_text(json.dumps({
         "skill": skill, "status": status, "reason": f"{status} for {skill}",
-        "timestamp": stamp}), encoding="utf-8")
+        "timestamp": stamp,
+        # A real gate carries the writer's contract; without it a PASS is
+        # unbound and promotion refuses it by design.
+        "provenance": {"gate_contract": 2, "skill_version": "test",
+                       "skill_digest": ""}}), encoding="utf-8")
     return path
 
 

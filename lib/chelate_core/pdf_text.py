@@ -101,6 +101,26 @@ def _pick_backend(pdf_path: Path):
     return "pypdf", n_pages, text_of, title
 
 
+def read_text(pdf_path: Path) -> str:
+    """All pages of `pdf_path` as text, without writing any files.
+
+    Used by the router's pre-dispatch injection scan: the scan needs the
+    text a downstream skill would read, not a sidecar.  This is a single
+    pass over the document — ``extract()`` parses per page because it writes
+    per-page sections, but the scan must not turn an N-page PDF into N full
+    parses.
+    """
+    pdf_str = str(pdf_path)
+    try:
+        import pdfminer.high_level
+        return pdfminer.high_level.extract_text(pdf_str) or ""
+    except ImportError:
+        pass
+    from pypdf import PdfReader
+    reader = PdfReader(pdf_str)
+    return "\n".join(page.extract_text() or "" for page in reader.pages)
+
+
 def extract(pdf_path: Path, pages_spec: str, outdir: Path) -> dict:
     """Extract text from `pdf_path`; write <stem>.txt + <stem>.json sidecar.
 
