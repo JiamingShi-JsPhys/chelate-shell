@@ -12,11 +12,9 @@
 
 ---
 
-## 荣誉
-
 [![Chelate Shell 在 Drawerrr 2026 AI 安全与控制挑战赛中获得 Finalist 的证书](https://raw.githubusercontent.com/JiamingShi-JsPhys/chelate-shell/main/assets/drawerrr-finalist-2026.png)](https://www.drawerrr.com/certificate?id=DRW-2026-PIA-037)
 
-Chelate Shell 在 [Drawerrr 2026 AI 安全与控制挑战赛](https://www.drawerrr.com/challenge/ai-safety-and-control/prevent-irreversible-autonomous-actions) 中获得 **Finalist**。该挑战要求参赛者提出方案，阻止 AI agent 在真实环境中执行未经授权、有害或不可逆的操作；提名原文为 *"Best in safeguarding digital system changes"*。本届共收到来自 30 多个国家的 112 份投稿，由 12 位专家评审，其中包括来自 IBM Research 与 UCL 的研究者，以及一位 OWASP 项目负责人。证书编号 DRW-2026-PIA-037，签发于 2026 年 11 月 30 日。
+Chelate Shell 在 [Drawerrr 2026 AI 安全与控制挑战赛](https://www.drawerrr.com/challenge/ai-safety-and-control/prevent-irreversible-autonomous-actions) 中获得 **Finalist**。该挑战要求参赛者提出方案，阻止 AI agent 在真实环境中执行未经授权、有害或不可逆的操作；提名原文为 *"Best in safeguarding digital system changes"*。本届共收到来自 30 多个国家投稿，由 12 位专家评审，其中包括来自 IBM Research 与 UCL 的研究者，以及一位 OWASP 项目负责人。证书编号 DRW-2026-PIA-037，签发于 2026 年 11 月 30 日。
 
 这项提名对应的正是[安全边界](#安全边界)里写明的那条性质：流水线在唯一不可逆的一步之前停下，把产物提升到 `results/` 需要一条由人针对该次清单签发的审批。
 
