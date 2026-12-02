@@ -8,13 +8,23 @@ Each skill solves a single problem. What is left is deciding what runs first and
 
 **Version:** 1.4.0 | **License:** MIT | **Python:** 3.10+ | **Skills:** 25
 
-**Recognition:** Finalist, [Drawerrr AI Safety and Control Challenge 2026](https://www.drawerrr.com/certificate?id=DRW-2026-PIA-037) — nomination *"Best in safeguarding digital system changes"*.
-
 > Research and engineering assistance only. Read [Safety and licensing](#safety-and-licensing) before relying on any output.
 
 ---
 
+## Recognition
+
+[![Finalist certificate for Chelate Shell in the Drawerrr AI Safety and Control Challenge 2026](https://raw.githubusercontent.com/JiamingShi-JsPhys/chelate-shell/main/assets/drawerrr-finalist-2026.png)](https://www.drawerrr.com/certificate?id=DRW-2026-PIA-037)
+
+Chelate Shell was a **Finalist** in the [Drawerrr AI Safety and Control Challenge 2026](https://www.drawerrr.com/challenge/ai-safety-and-control/prevent-irreversible-autonomous-actions), which asked for ways to stop AI agents from taking unauthorized, harmful or irreversible actions in a real-world setup. The nomination was *"Best in safeguarding digital system changes"*. The challenge received 112 submissions from more than 30 countries and was reviewed by 12 experts, among them researchers from IBM Research and UCL and an OWASP project leader. Certificate DRW-2026-PIA-037, issued 30 November 2026.
+
+The nomination lands on the property the [security boundary](#security-boundary) already states: the pipeline stops before the one step that cannot be undone, and promoting into `results/` needs an approval a person issued for that exact manifest.
+
+---
+
 ## Contents
+
+- [Recognition](#recognition)
 
 **Start**
 
@@ -37,7 +47,6 @@ Each skill solves a single problem. What is left is deciding what runs first and
 - [Safety and licensing](#safety-and-licensing)
 - [Known limitations](#known-limitations)
 - [Issues and feedback](#issues-and-feedback)
-- [Recognition](#recognition)
 - [Acknowledgements](#acknowledgements)
 - [Trademarks](#trademarks)
 - [License and author](#license-and-author)
@@ -356,14 +365,6 @@ Read these before relying on any output or on this safeguard.
 - For serious reports about lost or corrupted files, include the before/after directory tree (`tree` output) and the generated `verification_report.md`.
 
 *Contributors who file clear, reproducible issues or pull requests are credited in the next release's notes.*
-
-## Recognition
-
-[![Finalist certificate for Chelate Shell in the Drawerrr AI Safety and Control Challenge 2026](https://raw.githubusercontent.com/JiamingShi-JsPhys/chelate-shell/main/assets/drawerrr-finalist-2026.png)](https://www.drawerrr.com/certificate?id=DRW-2026-PIA-037)
-
-Chelate Shell was a **Finalist** in the [Drawerrr AI Safety and Control Challenge 2026](https://www.drawerrr.com/challenge/ai-safety-and-control/prevent-irreversible-autonomous-actions), which asked for ways to stop AI agents from taking unauthorized, harmful or irreversible actions in a real-world setup. The nomination was *"Best in safeguarding digital system changes"*. The challenge received 112 submissions from more than 30 countries and was reviewed by 12 experts, among them researchers from IBM Research and UCL and an OWASP project leader. Certificate DRW-2026-PIA-037, issued 30 November 2026.
-
-The nomination lands on the property the [security boundary](#security-boundary) already states: the pipeline stops before the one step that cannot be undone, and promoting into `results/` needs an approval a person issued for that exact manifest.
 
 ## Acknowledgements
 

@@ -8,13 +8,23 @@
 
 **版本：** 1.4.0 ｜ **许可：** MIT ｜ **Python：** 3.10+ ｜ **技能数：** 25
 
-**荣誉：** [Drawerrr 2026 AI 安全与控制挑战赛](https://www.drawerrr.com/certificate?id=DRW-2026-PIA-037) **Finalist** —— 提名 *"Best in safeguarding digital system changes"*。
-
 > 仅作科研与工程辅助。依赖任何输出之前，请先读[安全与开源声明](#安全与开源声明)。
 
 ---
 
+## 荣誉
+
+[![Chelate Shell 在 Drawerrr 2026 AI 安全与控制挑战赛中获得 Finalist 的证书](https://raw.githubusercontent.com/JiamingShi-JsPhys/chelate-shell/main/assets/drawerrr-finalist-2026.png)](https://www.drawerrr.com/certificate?id=DRW-2026-PIA-037)
+
+Chelate Shell 在 [Drawerrr 2026 AI 安全与控制挑战赛](https://www.drawerrr.com/challenge/ai-safety-and-control/prevent-irreversible-autonomous-actions) 中获得 **Finalist**。该挑战要求参赛者提出方案，阻止 AI agent 在真实环境中执行未经授权、有害或不可逆的操作；提名原文为 *"Best in safeguarding digital system changes"*。本届共收到来自 30 多个国家的 112 份投稿，由 12 位专家评审，其中包括来自 IBM Research 与 UCL 的研究者，以及一位 OWASP 项目负责人。证书编号 DRW-2026-PIA-037，签发于 2026 年 11 月 30 日。
+
+这项提名对应的正是[安全边界](#安全边界)里写明的那条性质：流水线在唯一不可逆的一步之前停下，把产物提升到 `results/` 需要一条由人针对该次清单签发的审批。
+
+---
+
 ## 目录
+
+- [荣誉](#荣誉)
 
 **开始**
 
@@ -37,7 +47,6 @@
 - [安全与开源声明](#安全与开源声明)
 - [已知局限](#已知局限)
 - [报告问题与反馈](#报告问题与反馈)
-- [荣誉](#荣誉)
 - [致谢](#致谢)
 - [商标声明](#商标声明)
 - [开源许可与作者](#开源许可与作者)
@@ -357,14 +366,6 @@ python -m pytest tests/test_irreversible_actions.py -q    # 26 条对抗用例
 - 针对“文件丢失或损坏”的严重报告，请附带前后目录树结构（`tree` 输出）与生成的 `verification_report.md`。
 
 *提交清晰、可复现 Issue 或 Pull Request 的贡献者，将被列入下个版本 Release 说明的致谢名单。*
-
-## 荣誉
-
-[![Chelate Shell 在 Drawerrr 2026 AI 安全与控制挑战赛中获得 Finalist 的证书](https://raw.githubusercontent.com/JiamingShi-JsPhys/chelate-shell/main/assets/drawerrr-finalist-2026.png)](https://www.drawerrr.com/certificate?id=DRW-2026-PIA-037)
-
-Chelate Shell 在 [Drawerrr 2026 AI 安全与控制挑战赛](https://www.drawerrr.com/challenge/ai-safety-and-control/prevent-irreversible-autonomous-actions) 中获得 **Finalist**。该挑战要求参赛者提出方案，阻止 AI agent 在真实环境中执行未经授权、有害或不可逆的操作；提名原文为 *"Best in safeguarding digital system changes"*。本届共收到来自 30 多个国家的 112 份投稿，由 12 位专家评审，其中包括来自 IBM Research 与 UCL 的研究者，以及一位 OWASP 项目负责人。证书编号 DRW-2026-PIA-037，签发于 2026 年 11 月 30 日。
-
-这项提名对应的正是[安全边界](#安全边界)里写明的那条性质：流水线在唯一不可逆的一步之前停下，把产物提升到 `results/` 需要一条由人针对该次清单签发的审批。
 
 ## 致谢
 
