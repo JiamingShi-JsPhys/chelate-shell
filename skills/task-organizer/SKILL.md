@@ -1,6 +1,6 @@
 ---
 name: task-organizer
-version: 1.4.0
+version: 1.4.1
 description: >
   Mandatory entry point for task folders: files every deliverable by
   provenance and keeps the `_broadcast/` index so a later session reads
@@ -9,7 +9,7 @@ description: >
   and however many steps it takes. It proposes `init` once and never
   reorganizes one uninvited.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

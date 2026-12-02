@@ -1,6 +1,6 @@
 {
   "name": "sci-visualizer",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "stage": "generation",
   "input_types": [
     "csv",

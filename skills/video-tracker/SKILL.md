@@ -1,11 +1,11 @@
 ---
 name: video-tracker
-version: 1.4.0
+version: 1.4.1
 description: >
   Turns an experiment video into reproducible physics data: CSRT tracking,
   FFT, consistency probes.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

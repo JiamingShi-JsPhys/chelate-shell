@@ -6,7 +6,7 @@ Each skill solves a single problem. What is left is deciding what runs first and
 
 **English** · [简体中文](README_zh.md)
 
-**Version:** 1.4.0 | **License:** MIT | **Python:** 3.10+ | **Skills:** 25
+**Version:** 1.4.1 | **License:** MIT | **Python:** 3.10+ | **Skills:** 25
 
 > Research and engineering assistance only. Read [Safety and licensing](#safety-and-licensing) before relying on any output.
 
@@ -76,11 +76,11 @@ Visit the GitHub repository `https://github.com/JiamingShi-JsPhys/chelate-shell`
 ### Method two: install from a marketplace URL
 
 ```text
-/plugin marketplace add https://github.com/JiamingShi-JsPhys/chelate-shell.git#v1.4.0
+/plugin marketplace add https://github.com/JiamingShi-JsPhys/chelate-shell.git#v1.4.1
 /plugin install chelate-shell@chelate-shell-marketplace
 ```
 
-`#v1.4.0` pins the install to this release; drop it to follow the default branch. Registering the same URL twice is harmless; the second attempt reports that it already exists.
+`#v1.4.1` pins the install to this release; drop it to follow the default branch. Registering the same URL twice is harmless; the second attempt reports that it already exists.
 
 ### Method three: install with commands
 

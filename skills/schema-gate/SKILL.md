@@ -1,11 +1,11 @@
 ---
 name: schema-gate
-version: 1.4.0
+version: 1.4.1
 description: >
   Validates CSV/JSON against a column contract; an unknown keyword is
   UNVERIFIED, never pass.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

@@ -39,7 +39,7 @@ went around it — plus an audit trail that says which happened.
 
 Real containment needs an OS boundary: a separate user for the worker, keys
 the worker cannot read, a protected results directory only the issuer can
-write.  That is planned for 1.4.0, not claimed here.
+write.  That is planned for a later release, not claimed here.
 
 Key layout
 ----------

@@ -1,11 +1,11 @@
 ---
 name: fulltext-extractor
-version: 1.4.0
+version: 1.4.1
 description: >
   Extracts a local PDF's text into process/ so later stages read plain
   text, not a binary.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

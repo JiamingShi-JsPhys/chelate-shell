@@ -1,11 +1,11 @@
 ---
 name: repro-bundler
-version: 1.4.0
+version: 1.4.1
 description: >
   Packs a run's products, gates and versions into a deterministic zip and
   verifies it in memory.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

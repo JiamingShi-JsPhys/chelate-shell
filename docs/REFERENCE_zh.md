@@ -75,7 +75,7 @@ chelate-shell/
 │   ├── testgate.py                   # 运行声明的测试命令，按输出判定
 │   └── yamlmini.py                   # assets/config.yaml 加载
 ├── LICENSE
-├── ORCHESTRATOR.md                   # 给 Agent 看的路由契约（v1.4.0）
+├── ORCHESTRATOR.md                   # 给 Agent 看的路由契约（v1.4.1）
 ├── package.json                      # npm/dsh 打包元数据
 ├── README.md
 ├── README_zh.md
@@ -85,7 +85,8 @@ chelate-shell/
 │   ├── ai-trace-remover/             # [processors] 模板句清除与 0–100「AI 味」评分
 │   │                                 # （英文 + 中文词表）
 │   ├── bibtex-normalizer/            # [ingest]    .bib 解析、去重、规范化输出
-│   ├── code-gate/                   # [gates]     八条固定 AST 规则扫描 Python 源码；ruff 可选
+│   ├── code-gate/                   # [gates]     八条固定 AST 规则扫描 Python 源码；ruff 可选
+
 │   ├── conflict-detector/            # [gates]     跨文档矛盾引擎，正则数字抽取
 │   ├── data-profiler/                # [gates]     pandas CSV 体检：行数、缺失值、
 │   │                                 # 1.5·IQR 异常值比率、重复行、常值列
@@ -108,17 +109,21 @@ chelate-shell/
 │   │                                 # 哈希审计日志、回滚到任意历史轮次
 │   ├── quantitative-validator/       # [gates]     分子式与化学方程式的原子守恒
 │   │                                 # （Hill 记法文法 + rdkit 交叉校验）；沙箱运行
-│   ├── repro-bundler/                # [processors] 确定性成果包：打包并在内存中校验，拒绝逃逸条目
+│   ├── repro-bundler/                # [processors] 确定性成果包：打包并在内存中校验，拒绝逃逸条目
+
 │   ├── reference-auditor/            # [gates]     DOI 抽取与 Crossref 核验；
 │   │                                 # 假 DOI 直接 FAIL 门禁
-│   ├── schema-gate/                  # [gates]     CSV/JSON 列契约校验；未知关键字记为 UNVERIFIED
+│   ├── schema-gate/                  # [gates]     CSV/JSON 列契约校验；未知关键字记为 UNVERIFIED
+
 │   ├── sci-visualizer/               # [generation] 出版级统计图（matplotlib +
 │   │                                 # seaborn + pandas），含 AMOS 风格 SEM 路径图
 │   │                                 # 渲染器，另可扫描 gif 逐帧
-│   ├── secret-gate/                  # [gates]     按形状查凭据，只报指纹不报原文
+│   ├── secret-gate/                  # [gates]     按形状查凭据，只报指纹不报原文
+
 │   ├── security-guard/               # [infrastructure] 提示注入文本扫描 +
 │   │                                 # AST 危险调用点扫描
-│   ├── test-gate/                    # [gates]     运行声明的测试命令，按输出判定；未跑到测试记 UNVERIFIED
+│   ├── test-gate/                    # [gates]     运行声明的测试命令，按输出判定；未跑到测试记 UNVERIFIED
+
 │   ├── task-organizer/               # [workspace] 四区工作区初始化、文件整理
 │   │                                 # （C1–C8 校验、去重、快照、撤销/重做）、
 │   │                                 # _broadcast/INDEX.md 上下文索引

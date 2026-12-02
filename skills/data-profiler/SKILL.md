@@ -1,11 +1,11 @@
 ---
 name: data-profiler
-version: 1.4.0
+version: 1.4.1
 description: >
   Profiles a CSV: counts, missing values, IQR outliers, duplicates. Not a
   cleanliness check.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

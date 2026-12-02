@@ -1,11 +1,11 @@
 ---
 name: test-gate
-version: 1.4.0
+version: 1.4.1
 description: >
   Runs the declared test command and gates on what it printed: no test run is
   UNVERIFIED, not PASS.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

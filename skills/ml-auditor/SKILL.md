@@ -1,11 +1,11 @@
 ---
 name: ml-auditor
-version: 1.4.0
+version: 1.4.1
 description: >
   Audits a labelled dataset for leakage and label errors with scikit-learn;
   cleanlab is optional.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python scripts/run.py

@@ -1,11 +1,11 @@
 ---
 name: longitudinal-analysis
-version: 1.4.0
+version: 1.4.1
 description: >
   Repeated-measures panel analysis in Python; R steps skip, never substitute,
   without Rscript.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

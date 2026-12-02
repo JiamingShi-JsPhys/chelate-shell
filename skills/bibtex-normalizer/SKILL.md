@@ -1,11 +1,11 @@
 ---
 name: bibtex-normalizer
-version: 1.4.0
+version: 1.4.1
 description: >
   Dedupes a .bib file and rewrites a normalised bibliography in a fixed
   field order.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

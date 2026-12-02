@@ -1,11 +1,11 @@
 ---
 name: sci-visualizer
-version: 1.4.0
+version: 1.4.1
 description: >
   Renders static scientific charts from tabular data and scans gif or
   animation frames.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

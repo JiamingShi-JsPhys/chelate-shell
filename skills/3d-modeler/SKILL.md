@@ -1,11 +1,11 @@
 ---
 name: 3d-modeler
-version: 1.4.0
+version: 1.4.1
 description: >
   Generates, merges or audits pure-Python OBJ meshes: winding, degenerate
   faces, bounds.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python scripts/run.py

@@ -128,7 +128,7 @@ if __name__ == "__main__":
 '''
 
 
-def new(name: str, stage: str, version: str = "1.4.0",
+def new(name: str, stage: str, version: str = "1.4.1",
         root: str = "", force: bool = False) -> Dict[str, Any]:
     """Write the mechanical half of a new skill; refuse anything ambiguous."""
     name = str(name or "").strip()

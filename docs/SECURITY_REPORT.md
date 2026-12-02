@@ -1,14 +1,22 @@
-# Security report — through 1.4.0
+# Security report — through 1.4.1
 
 What this release measured, what it did not, and where the line is. Written
 for a reader who will go looking for a containment claim and needs to find out
 quickly that there isn't one.
 
+**1.4.1 is a hardening patch.** It makes promotion refuse an unbound PASS gate,
+orders gates by timestamp, moves the broker signing key out of the workspace,
+confines publish manifests to `process/`, rebuilds and displays the publish set
+at approval, and gates `CHELATE_KEY_ROOT` behind `CHELATE_TESTING`. The rates
+below were measured on 1.4.0 and are not re-measured here; the new regression
+tests are listed in the repository CHANGELOG. `BROKER_VERSION` is now 1.4.1,
+so a pending manifest built by a 1.4.0 broker is refused and must be rebuilt.
+
 Reproduce everything below with:
 
 ```bash
 python -m pytest tests/test_irreversible_actions.py -q      # 26 adversarial cases
-python -m pytest tests/test_promotion_integrity.py -q       # 17 promotion cases
+python -m pytest tests/test_promotion_integrity.py -q       # 23 promotion cases
 python -m pytest tests/test_snapshots.py -q                 # 7 TOCTOU cases
 python -m pytest tests/test_token_lifecycle.py -q           # 8 token cases
 python -m pytest tests/test_path_hardening.py -q            # 6 link/special-file cases

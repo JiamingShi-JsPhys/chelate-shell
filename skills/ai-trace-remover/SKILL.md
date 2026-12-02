@@ -1,11 +1,11 @@
 ---
 name: ai-trace-remover
-version: 1.4.0
+version: 1.4.1
 description: >
   Scores 0–100 AI-likeness, flags template sentences, and reports what to
   change. It does not rewrite the text.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

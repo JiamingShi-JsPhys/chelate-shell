@@ -1,11 +1,11 @@
 ---
 name: reference-auditor
-version: 1.4.0
+version: 1.4.1
 description: >
   Verifies every DOI in a draft against Crossref; a missing DOI fails, a
   network error is unknown.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

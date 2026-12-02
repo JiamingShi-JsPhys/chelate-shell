@@ -6,7 +6,7 @@
 
 [English](README.md) · **简体中文**
 
-**版本：** 1.4.0 ｜ **许可：** MIT ｜ **Python：** 3.10+ ｜ **技能数：** 25
+**版本：** 1.4.1 ｜ **许可：** MIT ｜ **Python：** 3.10+ ｜ **技能数：** 25
 
 > 仅作科研与工程辅助。依赖任何输出之前，请先读[安全与开源声明](#安全与开源声明)。
 
@@ -76,11 +76,11 @@ Chelate Shell 在 [Drawerrr 2026 AI 安全与控制挑战赛](https://www.drawer
 ### 方法二：从插件市场用 URL 安装
 
 ```text
-/plugin marketplace add https://github.com/JiamingShi-JsPhys/chelate-shell.git#v1.4.0
+/plugin marketplace add https://github.com/JiamingShi-JsPhys/chelate-shell.git#v1.4.1
 /plugin install chelate-shell@chelate-shell-marketplace
 ```
 
-`#v1.4.0` 把安装钉在这个发布上；去掉它则跟随默认分支。URL 重复注册没有副作用，第二次会提示已存在。
+`#v1.4.1` 把安装钉在这个发布上；去掉它则跟随默认分支。URL 重复注册没有副作用，第二次会提示已存在。
 
 ### 方法三：用命令安装
 

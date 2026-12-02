@@ -1,10 +1,10 @@
 ---
 name: formula-validator
-version: 1.4.0
+version: 1.4.1
 description: >
   Five CAS layers and pint units: pass / fail / unknown. Fires on any formula whose correctness matters.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

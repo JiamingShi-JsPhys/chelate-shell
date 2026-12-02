@@ -49,7 +49,7 @@ import threading
 from datetime import datetime, timezone
 from typing import Any, Dict, Tuple
 
-BROKER_VERSION = "1.4.0"
+BROKER_VERSION = "1.4.1"
 STATE_DIR = os.path.join(".chelate", "broker")
 LOG_NAME = "log.jsonl"
 INFO_NAME = "broker.json"

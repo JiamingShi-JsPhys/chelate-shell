@@ -1,11 +1,11 @@
 ---
 name: latex-exporter
-version: 1.4.0
+version: 1.4.1
 description: >
   Merges process/ Markdown and figures into one compilable .tex, standard
   library only.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python scripts/run.py

@@ -4,6 +4,14 @@ All notable changes to this skill are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.4.1] - 2026-12-02
+
+### Changed
+
+- No changes to this skill's code. The 1.4.1 release hardens the approval
+  boundary and gate ordering around it. See the repository
+  [CHANGELOG](../../CHANGELOG.md).
+
 ## [1.4.0] - 2026-11-18
 
 ### Changed

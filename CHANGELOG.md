@@ -14,26 +14,40 @@ exists, and the order may change.
 - Enforcement instead of declaration: signed gate records, and an optional
   egress restriction that names what is actually in force.
 
-**Security hardening (working tree, not yet released)**
+Parallel execution, resume and a local dashboard come later; they are not part
+of this line.
+
+## [1.4.1] — 2026-12-02
+
+A security-hardening patch. No new skill and no contract change; the pipeline
+is stricter where the old behaviour was unsafe.
+
+### Security
 
 - Promotion refuses a PASS gate that records no input or skill digests unless
-  `--allow-unbound` is bound into the approval. Gates are ordered by their
-  timestamp rather than their file name, and a gate with no timestamp still
-  locks the workspace when it is the only FAIL.
+  `--allow-unbound` is bound into the approval.
 - The broker signing key lives in the per-user data directory, not in the
   workspace. A key left in `<ws>/.chelate/broker/keys` by 1.4.0 is moved on
   the first `broker start`, verified byte for byte, and removed from the
   workspace. A deployment that never starts a broker does not migrate: tokens
   issued under the old key are refused and must be re-approved.
+- `BROKER_VERSION` is now 1.4.1: a pending manifest built by a 1.4.0 broker is
+  refused and must be rebuilt and approved again.
 - `CHELATE_KEY_ROOT` is honoured only together with `CHELATE_TESTING=1`; a
   lone override is ignored with one warning.
 - `cli.py approve` rebuilds the publish set from `process/`, prints every
   path, size and digest before the confirmation, refuses a manifest that names
   a file outside `process/`, and rejects an invalid manifest before signing.
-- The pre-dispatch injection scan reads PDFs too, in a single pass.
+- The key migration moves only the key named for this workspace, skips
+  symlinks, and never overwrites a key already in the new directory.
 
-Parallel execution, resume and a local dashboard come later; they are not part
-of this line.
+### Fixed
+
+- The newest gate is chosen by its timestamp instead of its file name, and an
+  untimed gate no longer disappears from the failure check.
+- Outputs in a publish manifest must be under `process/`; the promotion
+  boundary enforces this again when it opens the file.
+- The pre-dispatch injection scan reads PDFs too, in a single pass.
 
 ## [1.4.0] — 2026-11-18
 

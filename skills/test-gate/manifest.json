@@ -1,6 +1,6 @@
 {
   "name": "test-gate",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "stage": "gates",
   "input_types": [
     "python"

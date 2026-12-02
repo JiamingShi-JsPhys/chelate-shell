@@ -1,11 +1,11 @@
 ---
 name: code-gate
-version: 1.4.0
+version: 1.4.1
 description: >
   Eight fixed AST rules over Python source; any finding fails the gate. ruff
   is opt-in.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

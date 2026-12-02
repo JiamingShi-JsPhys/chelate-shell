@@ -1,11 +1,11 @@
 ---
 name: literature-retriever
-version: 1.4.0
+version: 1.4.1
 description: >
   Searches arXiv, Crossref or PubMed, or resolves a DOI; stores metadata
   JSON, optionally BibTeX.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

@@ -1,11 +1,11 @@
 ---
 name: security-guard
-version: 1.4.0
+version: 1.4.1
 description: >
   Screens text for prompt injection and Python sources for dangerous calls
   (eval, exec, subprocess).
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

@@ -1,11 +1,11 @@
 ---
 name: quantitative-validator
-version: 1.4.0
+version: 1.4.1
 description: >
   Atom-conservation gate for molecular formulae and equations; rdkit
   cross-checks element symbols.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python scripts/run.py

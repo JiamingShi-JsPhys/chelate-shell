@@ -1,11 +1,11 @@
 ---
 name: document-evolution-tracker
-version: 1.4.0
+version: 1.4.1
 description: >
   Compares a family of document versions over time: paragraph changes and
   concept lineage.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

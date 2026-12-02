@@ -833,7 +833,7 @@ def build_parser() -> argparse.ArgumentParser:
     snw = ssub.add_parser("new", help="write the mechanical half of a skill")
     snw.add_argument("name")
     snw.add_argument("--stage", required=True, choices=list(skillkit.STAGES))
-    snw.add_argument("--version", default="1.4.0")
+    snw.add_argument("--version", default="1.4.1")
     snw.add_argument("--root", default="",
                      help="repository root (default: this checkout)")
     snw.set_defaults(fn=cmd_skill)

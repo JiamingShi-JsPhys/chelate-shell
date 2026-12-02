@@ -1,11 +1,11 @@
 ---
 name: secret-gate
-version: 1.4.0
+version: 1.4.1
 description: >
   Scans a tree for credential shapes and reports fingerprints, never the
   secret itself.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

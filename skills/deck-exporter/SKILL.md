@@ -1,11 +1,11 @@
 ---
 name: deck-exporter
-version: 1.4.0
+version: 1.4.1
 description: >
   Renders process/*.md into one self-contained HTML deck; absolute paths
   refuse the export.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
   author: Jiaming Shi
   license: MIT
   entry_point: python run.py

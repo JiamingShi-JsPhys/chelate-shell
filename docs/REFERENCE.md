@@ -78,7 +78,7 @@ chelate-shell/
 │   ├── testgate.py                   # declared test command runner, verdict from output
 │   └── yamlmini.py                   # assets/config.yaml loader
 ├── LICENSE
-├── ORCHESTRATOR.md                   # agent-facing routing contract (v1.4.0)
+├── ORCHESTRATOR.md                   # agent-facing routing contract (v1.4.1)
 ├── package.json                      # npm/dsh packaging metadata
 ├── README.md
 ├── README_zh.md
